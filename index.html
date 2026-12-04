@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#F28C28">
+    <meta name="description" content="Order your favorite meals and fresh essentials with Crave.">
+    <title>Crave - Food delivery, made delightful</title>
+    <meta name="crave-api-base-url" content="">
+    <script>document.documentElement.dataset.appBasePath = location.pathname === "/crave" || location.pathname.startsWith("/crave/") ? "/crave/" : "/";</script>
+    <link rel="icon" href="assets/crave-logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./style.css">
+    <script type="module" src="./src/main.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <header class="site-header">
+      <a class="brand" id="brand-logo" href="./" aria-label="Crave home"><img class="brand-logo-image" src="assets/crave-logo.svg" alt="Crave. Crave it. Get it." width="144" height="38" decoding="async"><span class="brand-flash-suffix">flash</span></a>
+      <button class="delivery-location" id="location-button" type="button" aria-label="Change delivery location">
+        <span class="location-pin" aria-hidden="true">⌖</span>
+        <span class="location-copy"><strong>Delivering to</strong><span id="current-location" data-current-location>Indiranagar, Bengaluru</span></span>
+        <span class="location-chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="header-search-group">
+        <div class="header-search" role="search" aria-label="Site search">
+          <span aria-hidden="true">⌕</span>
+          <input id="search-input" type="search" placeholder="Search for dishes or restaurants" autocomplete="off" aria-label="Search dishes, restaurants, and groceries">
+          <button class="search-clear-button" id="search-clear-button" type="button" aria-label="Clear search" hidden><span aria-hidden="true">×</span></button>
+          <button class="voice-search-button" id="voice-search-button" type="button" aria-label="Search by voice" title="Search by voice" aria-pressed="false">
+            <span aria-hidden="true">🎙</span>
+          </button>
+          <kbd aria-hidden="true">⌘ K</kbd>
+        </div>
+        <a class="nav-button flash-nav-button" id="flash-button" href="?view=flash"><span aria-hidden="true">⚡</span><span class="flash-nav-label">Crave Flash</span><span class="flash-speed-label">Lightning delivery in 10–15 mins</span></a>
+      </div>
+      <nav class="primary-nav" aria-label="Shopping navigation">
+        <a href="./" data-nav-home><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-label">Home</span></a>
+        <a href="./#restaurants" data-nav-food><span class="nav-icon" aria-hidden="true">🍽</span><span class="nav-label">Food</span></a>
+        <a href="?view=flash#flash-categories" data-nav-groceries><span class="nav-icon" aria-hidden="true">⚡</span><span class="nav-label">Crave Flash</span></a>
+        <a href="?view=flash#flash-offers" data-nav-offers><span class="nav-icon" aria-hidden="true">％</span><span class="nav-label">Offers</span></a>
+        <button id="orders-button" type="button"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-label">My Orders</span></button>
+        <button id="info-panel-toggle" type="button" aria-controls="secondary-info-panel" aria-expanded="true"><span class="nav-icon" aria-hidden="true">▣</span><span class="nav-label">Quick info</span></button>
+        <button class="nav-rail-toggle" id="nav-rail-toggle" type="button" aria-label="Expand navigation" aria-expanded="false"><span class="nav-icon" aria-hidden="true">☰</span><span class="nav-label">Expand navigation</span></button>
+      </nav>
+      <nav class="header-actions" aria-label="Account and shopping actions">
+        <button class="nav-button favorites-nav" id="favorites-button" type="button"><span aria-hidden="true">♡</span><span>Favorites</span></button>
+        <div class="account-control">
+          <button class="nav-button account-button" id="account-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="account-menu">
+            <span class="avatar" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" focusable="false"><circle cx="12" cy="8" r="3.5"></circle><path d="M5.5 20c.7-3.5 3.1-5.3 6.5-5.3s5.8 1.8 6.5 5.3"></path></svg>
+              <span class="account-initial" hidden></span>
+            </span>
+            <span class="account-label" id="account-label">Account</span>
+            <span class="account-chevron" aria-hidden="true">⌄</span>
+          </button>
+          <div class="account-menu" id="account-menu" role="menu" aria-label="Account menu" hidden></div>
+        </div>
+        <button class="nav-button signup-header-button" id="signup-button" type="button">Sign up</button>
+        <button class="nav-button order-agent-button" id="order-agent-header-button" type="button" aria-label="Open AI ordering agent"><span aria-hidden="true">✦</span><span>AI Order</span></button>
+        <button class="cart-button" id="cart-button" type="button" aria-label="Open your cart" aria-controls="cart-drawer" aria-expanded="false"><span aria-hidden="true">▱</span><span>Cart</span><b id="cart-count" aria-live="polite" aria-atomic="true">0</b></button>
+        <button class="mobile-menu-button" id="mobile-menu-button" type="button" aria-label="Open menu" aria-haspopup="dialog" aria-controls="app-dialog" aria-expanded="false"><span aria-hidden="true">☰</span></button>
+      </nav>
+    </header>
+
+    <div class="app-shell" id="app-shell">
+    <main id="main-content">
+      <section class="hero page-width" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-dot"></span> GOOD FOOD, GOOD MOOD</div>
+          <h1 id="hero-title">Delicious Food<br><em>Delivered Fast.</em></h1>
+          <p>Discover delicious food from restaurants near you, made with love and brought right to your door.</p>
+          <div class="hero-search-row">
+            <div class="hero-search">
+              <span aria-hidden="true">⌕</span>
+              <input id="hero-search-input" type="search" placeholder="What are you craving today?" autocomplete="off" aria-label="Search food and restaurants">
+              <button type="button" id="hero-search-button">Order Now <span aria-hidden="true">→</span></button>
+            </div>
+            <button type="button" class="food-analysis-link" id="food-analysis-button" aria-label="Describe an order for Crave's AI ordering agent">One-prompt order <span aria-hidden="true">✦</span></button>
+          </div>
+          <div class="hero-note"><span aria-hidden="true">✦</span> Free delivery on orders over ₹499</div>
+        </div>
+        <div class="hero-art" aria-label="A table filled with delicious food">
+          <div class="hero-image"></div>
+          <div class="hero-sticker sticker-rating"><span aria-hidden="true">★</span><span><strong>4.9</strong><small>Food lovers' pick</small></span></div>
+          <div class="hero-sticker sticker-delivery"><span class="delivery-icon">↗</span><span><strong>30 min</strong><small>At your doorstep</small></span></div>
+          <span class="hero-sparkle sparkle-one" aria-hidden="true">✳</span><span class="hero-sparkle sparkle-two" aria-hidden="true">✦</span>
+        </div>
+      </section>
+
+      <section class="home-services page-width" aria-label="Crave delivery services">
+        <article class="home-service-card home-food-service">
+          <div class="home-service-copy"><p>FOOD DELIVERY</p><h2>Delicious Food Delivered Fast.</h2><span>Discover delicious food from restaurants near you.</span><a class="promo-cta" href="./#restaurants">Order Now <span aria-hidden="true">→</span></a></div>
+          <img src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&amp;fit=crop&amp;w=850&amp;q=85" alt="Freshly prepared Indian meal" width="850" height="600" loading="lazy" decoding="async">
+        </article>
+        <article class="home-service-card home-grocery-service">
+          <div class="home-service-copy"><p>CRAVE FLASH</p><h2>Fresh Groceries at Your Doorstep.</h2><span>Shop fresh vegetables, fruits and daily essentials.</span><a class="promo-cta" href="?view=flash#flash-categories">Shop Now <span aria-hidden="true">→</span></a></div>
+          <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&amp;fit=crop&amp;w=850&amp;q=85" alt="Fresh vegetables and groceries" width="850" height="600" loading="lazy" decoding="async">
+        </article>
+      </section>
+
+      <section class="flash-catalog page-width" id="flash-page" aria-labelledby="flash-page-title" hidden>
+        <nav class="flash-store-nav" aria-label="Crave Flash store navigation">
+          <a href="#flash-home">Home</a><a href="#flash-categories">Categories</a><a href="#flash-bestsellers">Best sellers</a><a href="#flash-offers">Offers</a><a href="#flash-contact">Contact</a>
+        </nav>
+        <div class="flash-hero-banner" id="flash-home">
+          <div class="flash-hero-copy">
+            <span class="flash-promise"><span aria-hidden="true">⚡</span> LIGHTNING DELIVERY IN 10–15 MINS</span>
+            <p class="section-kicker">YOUR NEIGHBOURHOOD GROCERY STORE</p>
+            <h1 id="flash-page-title">Fresh Groceries<br><em>Delivered Fast!</em></h1>
+            <p>Farm-fresh fruits, everyday essentials and little treats, brought to your door in minutes.</p>
+            <a class="flash-shop-link" href="#flash-categories">Shop the collection <span aria-hidden="true">↓</span></a>
+          </div>
+          <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1100&q=85" alt="Fresh produce at a grocery market" width="1100" height="700" loading="lazy" decoding="async">
+          <span class="flash-hero-sticker">Freshness<br>in a flash <span aria-hidden="true">✦</span></span>
+        </div>
+        <div class="flash-store-benefits" aria-label="Crave Flash benefits">
+          <span><b aria-hidden="true">⚡</b> 10–15 min delivery</span><span><b aria-hidden="true">🥬</b> Freshness guaranteed</span><span><b aria-hidden="true">🛵</b> Free delivery over ₹499</span>
+        </div>
+        <div class="section-heading flash-catalog-heading" id="flash-categories">
+          <div><p class="section-kicker">PICK YOUR QUICK FIX</p><h2>Shop by category</h2></div>
+          <span id="flash-item-count" class="filter-result" aria-live="polite"></span>
+        </div>
+        <div class="flash-catalog-filters" id="flash-category-list" role="group" aria-label="Filter Crave Flash items"></div>
+        <div class="flash-product-tools flash-catalog-toolbar">
+          <span>Fresh picks, ready when you are</span>
+          <div><button type="button" class="flash-offers-toggle" id="flash-offers-toggle" aria-pressed="false">％ Offers</button>
+            <label class="flash-sort-label">Sort <select id="flash-sort" aria-label="Sort products"><option value="recommended">Recommended</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label></div>
+        </div>
+        <section class="flash-results-panel" id="flash-results-panel" aria-label="Browse groceries">
+          <div class="flash-products-heading" id="flash-products"><div><p class="section-kicker">THE GOOD STUFF, DELIVERED QUICK</p><h2 id="flash-results-title">Shop all groceries</h2></div></div>
+          <div class="flash-product-grid" id="flash-product-grid" aria-live="polite"></div>
+          <div class="empty-state hidden" id="flash-empty-state" role="status" aria-live="polite" aria-atomic="true"><span aria-hidden="true">🛍️</span><h3>No groceries found</h3><p>Try a different search or category.</p></div>
+        </section>
+        <div class="flash-store-shelves" id="flash-store-shelves"></div>
+        <footer class="flash-store-footer" id="flash-contact">
+          <div>          <a class="flash-footer-brand" href="?view=flash">crave<span> flash</span></a><p>Fresh Groceries Delivered Fast!</p></div>
+          <div><strong>Here to help</strong><a href="#" id="flash-support-link">Customer support</a><a href="#" id="flash-about-link">About Crave Flash</a><a href="#" id="flash-privacy-link">Privacy policy</a><a href="#" id="flash-terms-link">Terms &amp; conditions</a></div>
+          <div><strong>Quick links</strong><a href="#flash-categories">Shop categories</a><a href="#flash-offers">Special offers</a><a href="https://instagram.com" target="_blank" rel="noreferrer">Instagram ↗</a></div>
+          <p class="flash-footer-note">Made fresh for your neighbourhood · © 2026 Crave</p>
+        </footer>
+      </section>
+
+      <section class="orders-catalog page-width" id="orders-page" aria-labelledby="orders-page-title" hidden>
+        <a class="orders-back-link" href="./">← Continue shopping</a>
+        <div class="section-heading">
+          <div><p class="section-kicker">ORDER HISTORY</p><h1 id="orders-page-title">My orders</h1></div>
+        </div>
+        <p class="orders-demo-note">Demo orders are stored in this browser only. They are not sent to restaurants and have no live delivery status.</p>
+        <div id="orders-page-list"></div>
+      </section>
+
+      <section class="categories-section page-width" aria-labelledby="category-title">
+        <div class="section-heading">
+          <div><p class="section-kicker">MADE FOR YOUR MOOD</p><h2 id="category-title">What sounds good?</h2></div>
+          <button class="text-link" id="all-categories-button" type="button">See all <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="category-list" id="category-list" role="group" aria-label="Filter by food category"></div>
+      </section>
+
+      <section class="restaurant-section page-width" id="restaurants" aria-labelledby="restaurant-title">
+        <div class="section-heading restaurant-heading">
+          <div><p class="section-kicker">LOCAL FAVORITES, JUST FOR YOU</p><h2 id="restaurant-title">Popular near you</h2></div>
+          <label class="sort-label">Sort by
+            <select id="sort-select" aria-label="Sort restaurants">
+              <option value="recommended">Recommended</option>
+              <option value="popular">Most popular</option>
+              <option value="rating">Top rated</option>
+              <option value="delivery">Fastest delivery</option>
+              <option value="cost-low">Cost: low to high</option>
+            </select>
+          </label>
+        </div>
+        <div class="filter-row" role="group" aria-label="Restaurant filters">
+          <button class="filter-chip" id="filter-all" type="button" aria-pressed="true"><span aria-hidden="true">☷</span> Filters</button>
+          <button class="filter-chip" id="filter-veg" type="button" aria-pressed="false"><span class="veg-mark" aria-hidden="true"></span> Pure veg</button>
+          <button class="filter-chip" id="filter-rating" type="button" aria-pressed="false">★ 4.5+</button>
+          <button class="filter-chip" id="filter-offers" type="button" aria-pressed="false"><span aria-hidden="true">%</span> Offers</button>
+          <span class="filter-result" id="result-count"></span>
+        </div>
+        <div class="restaurant-grid" id="restaurant-grid" aria-live="polite"></div>
+        <div class="restaurant-more-row"><button class="restaurant-more-button" id="show-more-restaurants" type="button" aria-expanded="false">Show all restaurants</button></div>
+        <div class="empty-state hidden" id="empty-state" role="status" aria-live="polite" aria-atomic="true">
+          <span aria-hidden="true">🍽️</span><h3>No bites found just yet</h3><p>Try a different search or clear your filters.</p>
+          <button class="primary-button" id="clear-filters-button" type="button">Clear filters</button>
+        </div>
+      </section>
+
+      <section class="home-grocery-section page-width" aria-labelledby="home-grocery-title">
+        <div class="section-heading">
+          <div><p class="section-kicker">LOCAL FAVOURITES, FRESH PICKS</p><h2 id="home-grocery-title">Best-selling groceries</h2></div>
+          <a class="text-link" href="?view=flash">Shop all groceries <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="flash-product-grid home-grocery-grid" id="home-grocery-grid"></div>
+        <a class="home-offers-banner" href="?view=flash#flash-offers">
+          <span><strong>Little treats, lovely prices</strong><small>See today's grocery deals and neighbourhood favourites.</small></span>
+          <b>Explore offers <span aria-hidden="true">→</span></b>
+        </a>
+      </section>
+
+      <section class="reviews-section page-width" aria-labelledby="reviews-title">
+        <div class="section-heading">
+          <div><p class="section-kicker">KIND WORDS, DEMO EXAMPLES</p><h2 id="reviews-title">A little love for local food</h2></div>
+          <span class="review-disclaimer">Illustrative sample reviews</span>
+        </div>
+        <div class="review-grid">
+          <article class="review-card"><div class="review-stars" aria-label="5 out of 5 stars">★★★★★</div><blockquote>“The biryani arrived warm, and ordering from my neighbourhood spot was so easy.”</blockquote><p><strong>Ananya R.</strong><span>Sample customer review</span></p></article>
+          <article class="review-card"><div class="review-stars" aria-label="5 out of 5 stars">★★★★★</div><blockquote>“I can add fresh vegetables and pantry basics in just a few taps.”</blockquote><p><strong>Rahul M.</strong><span>Sample customer review</span></p></article>
+          <article class="review-card"><div class="review-stars" aria-label="5 out of 5 stars">★★★★★</div><blockquote>“Finding great dosa and snacks nearby makes busy evenings better.”</blockquote><p><strong>Meera S.</strong><span>Sample customer review</span></p></article>
+        </div>
+      </section>
+
+      <section class="app-banner page-width">
+        <div class="banner-icon" aria-hidden="true">✦</div>
+        <div><p class="section-kicker">A BETTER WAY TO EAT WELL</p><h2>Your next favorite meal<br>is just a tap away.</h2><p>Save your go-to spots and get a little treat with every order.</p></div>
+        <button class="banner-button" id="banner-browse-button" type="button">Explore restaurants <span aria-hidden="true">→</span></button>
+        <span class="banner-decoration" aria-hidden="true">✳</span>
+      </section>
+    </main>
+    <aside class="secondary-info-panel" id="secondary-info-panel" aria-label="Quick information">
+      <div class="secondary-panel-heading"><p class="section-kicker">YOUR CRAVE DASHBOARD</p><h2>Quick info</h2></div>
+      <section class="secondary-info-card">
+        <span class="secondary-card-kicker">DELIVERING TO</span>
+        <strong id="secondary-current-location" data-current-location>Indiranagar, Bengaluru</strong>
+        <button class="secondary-link-button" type="button" data-open-location>Change location <span aria-hidden="true">→</span></button>
+      </section>
+      <section class="secondary-info-card">
+        <span class="secondary-card-kicker">YOUR CART</span>
+        <strong><span id="secondary-cart-count">0</span> items added</strong>
+        <button class="secondary-cart-button" id="secondary-cart-button" type="button">Open cart <span aria-hidden="true">→</span></button>
+      </section>
+      <a class="secondary-promo-link" href="?view=flash#flash-offers"><span aria-hidden="true">⚡</span><span><strong>Crave Flash</strong><small>Fresh groceries and quick deals</small></span><b aria-hidden="true">→</b></a>
+      <a class="secondary-orders-link" href="./orders">View your orders <span aria-hidden="true">→</span></a>
+    </aside>
+    </div>
+
+    <footer class="site-footer page-width"><a class="brand footer-brand" href="./">crave<span>.</span></a><p>Made with a little extra love. © 2026 Crave</p><div><a href="./#restaurants">Restaurants</a><a href="?view=flash">Groceries</a><a href="#" id="footer-help">Help</a></div></footer>
+
+    <div class="mobile-cart-summary" id="mobile-cart-summary" hidden aria-label="Cart summary">
+      <div class="mobile-cart-summary-copy">
+        <span><strong id="mobile-cart-item-count" aria-live="polite" aria-atomic="true">0</strong><span id="mobile-cart-item-label"> items in cart</span></span>
+        <span>Subtotal <strong id="mobile-cart-subtotal" aria-live="polite" aria-atomic="true">₹0</strong></span>
+      </div>
+      <button id="mobile-cart-open" type="button" aria-controls="cart-drawer" aria-expanded="false">View cart <span aria-hidden="true">→</span></button>
+    </div>
+
+    <nav class="mobile-bottom-nav" aria-label="Quick navigation">
+      <a href="./" aria-label="Home"><span aria-hidden="true">⌂</span><small>Home</small></a>
+      <a href="./#restaurants" aria-label="Food delivery"><span aria-hidden="true">🍽</span><small>Food</small></a>
+      <a href="?view=flash#flash-categories" aria-label="Crave Flash"><span aria-hidden="true">⚡</span><small>Flash</small></a>
+      <button id="mobile-orders-button" type="button" aria-label="My orders"><span aria-hidden="true">▤</span><small>Orders</small></button>
+      <button id="mobile-account-button" type="button" aria-label="Open account"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5.5 20c.7-3.5 3.1-5.3 6.5-5.3s5.8 1.8 6.5 5.3"></path></svg><small>Account</small></button>
+    </nav>
+
+    <div class="overlay hidden" id="overlay" aria-hidden="true"></div>
+    <aside class="cart-drawer" id="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-dialog-title" aria-hidden="true" inert>
+      <div class="drawer-header"><div><p class="section-kicker">YOUR ORDER</p><h2 id="cart-dialog-title"><span id="cart-title-label">Your cart</span> <span id="cart-title-count">(0)</span></h2></div><button class="icon-button close-cart-button" type="button" aria-label="Close cart">×</button></div>
+      <div class="cart-content" id="cart-content"></div>
+      <div class="cart-footer hidden" id="cart-footer">
+        <div class="bill-line"><span>Item total</span><span id="item-total">₹0</span></div>
+        <div class="bill-line"><span>Discount</span><span id="discount-total">₹0</span></div>
+        <div class="bill-line"><span>Delivery fee</span><span id="delivery-fee">₹0</span></div>
+        <div class="bill-line"><span>Taxes &amp; charges</span><span id="tax-total">₹0</span></div>
+        <div class="bill-line bill-total"><strong>To pay</strong><strong id="grand-total">₹0</strong></div>
+        <button class="primary-button checkout-button" id="checkout-button" type="button">Continue to checkout <span aria-hidden="true">→</span></button>
+        <p class="secure-note">Demo checkout · No payment processing</p>
+      </div>
+    </aside>
+
+    <dialog class="app-dialog" id="app-dialog" aria-labelledby="dialog-title">
+      <button class="icon-button dialog-close" type="button" aria-label="Close dialog">×</button>
+      <div id="dialog-content"></div>
+    </dialog>
+    <dialog class="app-dialog agent-settings-dialog" id="agent-settings-dialog" aria-labelledby="agent-settings-title">
+      <button class="icon-button dialog-close" id="agent-settings-close" type="button" aria-label="Close agent settings">×</button>
+      <div class="simple-dialog">
+        <p class="section-kicker">ORDER AGENT SETTINGS</p>
+        <h2 id="agent-settings-title">Connect Crave</h2>
+        <p>These settings stay on this device. Gemini credentials belong only on the API server.</p>
+        <form id="agent-settings-form" class="checkout-form">
+          <label>API Base URL<input name="apiBaseUrl" type="text" value="/api/order-agent" autocomplete="url" required maxlength="300" placeholder="/api/order-agent"></label>
+          <label>Merchant UPI ID<input name="merchantVpa" type="text" value="merchant@upi" required maxlength="100" pattern="[A-Za-z0-9._\-]{2,256}@[A-Za-z0-9.\-]{2,64}" placeholder="merchant@upi" autocomplete="off"></label>
+          <p class="agent-settings-note">Set <code>GEMINI_API_KEY</code> on your backend server. Never paste it into this page.</p>
+          <p class="agent-settings-status" id="agent-settings-status" role="status" aria-live="polite"></p>
+          <button class="primary-button checkout-submit" type="submit">Save settings</button>
+        </form>
+      </div>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

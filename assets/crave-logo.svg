@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="190" viewBox="0 0 720 190" fill="none">
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M143 52a55 55 0 1 0 0 77" stroke="#F28C28" stroke-width="16"/>
+    <path d="M57 47c0-10 8-18 18-18 2-12 12-20 24-20 10 0 18 5 22 14 12-3 24 6 24 19 0 4-1 8-3 11H61c-3-2-4-4-4-6Z" fill="#fff" stroke="#F28C28" stroke-width="6"/>
+    <path d="M126 63h18l12 49h32c7 0 12-4 14-10l10-31h-70" stroke="#176B45" stroke-width="6"/>
+    <path d="m156 82 40 1M160 96h33" stroke="#176B45" stroke-width="3"/>
+    <circle cx="165" cy="122" r="6" fill="#176B45" stroke="#176B45" stroke-width="2"/>
+    <circle cx="193" cy="122" r="6" fill="#176B45" stroke="#176B45" stroke-width="2"/>
+    <path d="M148 76V51m-7 0v11m7-11v11m7-11v11" stroke="#176B45" stroke-width="3"/>
+    <path d="M205 75V55m-6-4c0-7 12-7 12 0 0 5-2 8-6 10-4-2-6-5-6-10Z" stroke="#176B45" stroke-width="3"/>
+    <path d="M166 78c-1-11 5-20 14-24 0 9 5 14 3 23" fill="#67A95B" stroke="#176B45" stroke-width="3"/>
+    <path d="M173 82c3-12 12-18 22-18-2 10-8 17-17 21" fill="#8BCB62" stroke="#176B45" stroke-width="3"/>
+    <path d="M150 83c-10-10-9-21-3-28 9 7 12 16 9 27" fill="#A6D96B" stroke="#176B45" stroke-width="3"/>
+    <path d="M184 84c4-8 11-10 17-8-1 8-7 13-16 13" fill="#F28C28" stroke="#176B45" stroke-width="2"/>
+    <circle cx="159" cy="74" r="7" fill="#E95B4B" stroke="#176B45" stroke-width="2"/>
+  </g>
+  <text x="238" y="106" fill="#176B45" font-family="Trebuchet MS, Arial, sans-serif" font-size="82" font-weight="800" letter-spacing="-4">Crave</text>
+  <path d="M244 126h48" stroke="#F28C28" stroke-width="5" stroke-linecap="round"/>
+  <text x="244" y="158" fill="#176B45" font-family="Trebuchet MS, Arial, sans-serif" font-size="20" font-weight="600" letter-spacing=".2">Crave it. Get it.</text>
+</svg>
