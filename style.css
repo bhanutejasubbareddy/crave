@@ -691,10 +691,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .flash-page-mode .brand-logo-image { display: block; }
 .flash-page-mode .brand-flash-suffix { display: inline; margin-left: 5px; color: #367240; font-size: 13px; font-weight: 700; letter-spacing: -.3px; }
 .flash-page-mode .flash-catalog { padding-top: 0; }
-.flash-store-nav { position: sticky; top: 82px; z-index: 18; display: flex; gap: 25px; overflow-x: auto; margin: 0 -12px 22px; padding: 13px 12px; border-bottom: 1px solid #e8eedc; background: rgba(252,255,246,.97); scrollbar-width: none; }
-.flash-store-nav::-webkit-scrollbar { display: none; }
-.flash-store-nav a { flex: 0 0 auto; color: #64745d; font-size: 11px; font-weight: 650; transition: color .18s; }
-.flash-store-nav a:hover { color: #287c42; }
 .flash-hero-banner { animation: flash-banner-enter .55s ease both; }
 @keyframes flash-banner-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 .flash-store-benefits { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px 35px; margin: -18px 0 35px; padding: 14px; border: 1px solid #e8eedc; border-radius: 10px; background: #fff; }
@@ -775,7 +771,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .flash-shelf .flash-product-grid { grid-auto-columns: minmax(0, 32%); }
 }
 @media (max-width: 760px) {
-  .flash-store-nav { position: relative; top: auto; gap: 19px; margin-bottom: 15px; }
   .flash-page-mode .flash-speed-label { display: none; }
   .flash-store-benefits { justify-content: flex-start; gap: 9px 16px; }
   .flash-store-benefits span { font-size: 9px; }
@@ -789,7 +784,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .flash-store-footer > div:first-child { grid-column: 1 / -1; }
 }
 @media (max-width: 470px) {
-  .flash-store-nav { top: auto; gap: 17px; padding-block: 11px; }
   .flash-page-mode .flash-speed-label { display: none; }
   .flash-catalog-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .flash-category-card { min-height: 78px; }
@@ -830,8 +824,8 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   background: #fffaf4;
 }
 .crave-header-mode .location-copy span { max-width: min(225px, 20vw); }
-.crave-header-mode .site-header > .header-search-group,
-.crave-header-mode .site-header > .primary-nav { display: none; }
+.crave-header-mode .site-header > .header-search-group { display: none; }
+.crave-header-mode .site-header > .primary-nav { display: flex; }
 .crave-header-mode .site-header > .header-actions {
   order: 3;
   display: flex;

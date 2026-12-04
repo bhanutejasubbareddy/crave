@@ -164,7 +164,7 @@ function renderRoute() {
   document.querySelectorAll(".primary-nav [aria-current]").forEach((link) => link.removeAttribute("aria-current"));
   const activeNavLink = isFlashPage ? document.querySelector("[data-nav-groceries]")
     : isOrdersPage ? $("#orders-button")
-      : document.querySelector("[data-nav-home]");
+      : document.querySelector("[data-nav-food]");
   activeNavLink?.setAttribute("aria-current", "page");
   document.title = isFlashPage
     ? "Crave Flash - Delivered in 10–15 minutes"
