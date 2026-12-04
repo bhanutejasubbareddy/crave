@@ -363,8 +363,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .restaurant-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .home-grocery-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .flash-page-mode .home-grocery-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .category-list { grid-template-columns: repeat(12, minmax(64px, 1fr)); gap: 9px; overflow-x: auto; padding: 2px 1px 9px; }
-  .category-icon { width: 63px; height: 63px; }
 }
 @media (max-width: 760px) {
   .page-width { width: min(100% - 36px, 570px); }
@@ -1578,4 +1576,59 @@ html { overflow-x: clip; }
 
 @media (max-width: 767.98px) {
   .flash-offers-toggle, .flash-sort-label select { min-height: 44px; }
+}
+
+body.crave-header-mode .site-header,
+body.flash-page-mode .site-header {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  overflow: hidden;
+}
+.site-header > .brand,
+.site-header > .delivery-location,
+.site-header > .header-search-group,
+.site-header > .header-actions,
+.site-header > .primary-nav,
+.site-header .flash-nav-button,
+.site-header .flash-speed-label,
+.site-header .favorites-nav,
+.site-header .account-button,
+.site-header .signup-header-button {
+  position: static;
+}
+.site-header > .header-search-group {
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 260px;
+}
+.site-header > .header-actions {
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
+  gap: 12px;
+}
+.site-header .nav-button,
+.site-header .cart-button,
+.site-header .mobile-menu-button,
+.site-header .flash-nav-button,
+.site-header .flash-speed-label,
+.site-header .avatar,
+.site-header .nav-button > span,
+.site-header .cart-button > span,
+.site-header .flash-nav-button > span,
+.site-header .cart-button > b {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.site-header .flash-speed-label { max-width: 100%; }
+
+@media (max-width: 760px) {
+  .flash-page-mode .flash-speed-label { display: none; }
+  .site-header > .header-actions { gap: 8px; }
 }
