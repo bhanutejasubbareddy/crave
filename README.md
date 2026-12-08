@@ -1,6 +1,6 @@
 # Crave
 
-Crave is a responsive Indian food-delivery and quick-grocery storefront built with vanilla HTML, CSS, JavaScript, and Vite. Restaurant and product data are sample data. The order agent can prepare a UPI request, but this demo does not send orders to merchants or verify payments.
+Crave is a responsive Indian food-delivery and quick-grocery storefront built with vanilla HTML, CSS, JavaScript, and Vite. Restaurant and product data are sample data. The order agent holds pending orders in server memory and changes status only after explicit user confirmation; it does not independently verify transfers or notify merchants.
 
 ## Run locally
 
@@ -11,10 +11,9 @@ Crave is a responsive Indian food-delivery and quick-grocery storefront built wi
    npm ci
    ```
 
-3. In a second PowerShell window, configure the Gemini key and start the local API:
+3. Copy `.env.example` to `.env`, enter your Gemini API key and verified merchant UPI ID there, then start the API:
 
    ```powershell
-   $env:GEMINI_API_KEY = "your-key"
    npm start
    ```
 
@@ -26,7 +25,7 @@ Crave is a responsive Indian food-delivery and quick-grocery storefront built wi
 
 The Vite development server proxies `/api/order-agent` to the Node API on port 3000. `npm run build` creates the deployable static site in `dist/`, and `npm run preview` serves that build locally. Image variants are generated before dev/build/start; the original JPEGs are retained as sources and generated JPEG/WebP/AVIF files live under `assets/flash-vegetables/optimized/`.
 
-The Gemini API key is read only by the Node server from `GEMINI_API_KEY`; never enter it in the browser or store it in `localStorage`. The order-agent Settings modal stores only the non-secret API URL and merchant VPA. It defaults to `/api/order-agent` and the placeholder `merchant@upi`; replace the VPA before requesting real transfers.
+The Gemini API key and merchant UPI ID are read only by the Node server from `.env`; never enter them in the browser or store them in `localStorage`. The frontend API base is `http://localhost:3000` in `src/utils/routes.js`; replace it with the hosted Render HTTPS origin for GitHub Pages.
 
 Gemini nutrition is an estimate, not medical or allergy advice. The legacy `/api/analyze-food` endpoint remains available. GitHub Pages cannot host either Node endpoint.
 
@@ -35,9 +34,9 @@ Gemini nutrition is an estimate, not medical or allergy advice. The legacy `/api
 - Search restaurants, dishes, and groceries; browse cuisine and grocery categories; sort restaurants by popularity, rating, delivery time, or price.
 - Open restaurant menus, add menu items or groceries to the cart, and change quantities.
 - Keep cart, favorites, wishlist, demo profile, addresses, and order history in this browser using `localStorage`.
-- Submit one text, voice, or food-image request in English, Telugu, or Tenglish; Gemini matches Crave catalog IDs and the agent fills both cart types without mid-flow prompts.
+- Chat with the menu assistant in English or Telugu; orders are priced against the server-owned menu.
 - The cart's checkout action returns to the same pending combined UPI card while an agent order is awaiting payment, rather than starting a separate demo checkout.
-- Review separate food and grocery order IDs on one combined UPI card. The user must open their UPI app and report completion; the receipt is stored as **Pending Verification** with an optional 12-digit UTR. This client cannot verify a transfer or mark it Paid.
+- Receive a UPI payment card with an order ID, server-calculated amount, QR code, and explicit “I Have Paid” confirmation. QR rendering and opening a UPI app do not confirm payment; confirmation updates the in-memory order on the API server.
 - Complete a checkout form with Indian mobile-number and PIN-code validation and a State field. Cash on Delivery is shown as a demo selection only.
 - Open the My Orders page and inspect locally saved demo and pending-verification receipts. No merchant is notified, no fulfillment is arranged, and no payment status is verified.
 
@@ -53,7 +52,7 @@ To publish the frontend:
 2. Push a commit to `main`, or run **Deploy to GitHub Pages** from the Actions tab. The workflow builds `dist/` and deploys it.
 3. Check <https://bhanutejasubbareddy.github.io/crave/>.
 
-GitHub Pages hosts only static files. It cannot run `server.js`, access `GEMINI_API_KEY`, authenticate users, store real orders, or process payments. To use the order agent from the Pages site, deploy `server.js` separately behind HTTPS, set `GEMINI_API_KEY` and `CRAVE_ALLOWED_ORIGIN=https://bhanutejasubbareddy.github.io` on that host, then enter the hosted API URL in the agent Settings modal. The API URL should be the host root or its `/api/order-agent` endpoint. The server allows the configured Pages origin and keeps the Gemini key server-side. The Settings modal's `merchant@upi` is only a placeholder; replace it with a verified merchant VPA.
+GitHub Pages hosts only static files. It cannot run `server.js`, access `GEMINI_API_KEY`, authenticate users, store real orders, or process payments. To use the order agent from the Pages site, deploy `server.js` separately behind HTTPS and set `GEMINI_API_KEY` and `MERCHANT_UPI_ID` in the host environment. The API allows the Pages origin and local development origins. Replace the API base constant in `src/utils/routes.js` with the Render HTTPS origin before publishing.
 
 ## Project files
 
@@ -65,7 +64,7 @@ GitHub Pages hosts only static files. It cannot run `server.js`, access `GEMINI_
 - `style.css` contains the responsive Crave branding and layouts.
 - `vite.config.js` configures the GitHub Pages base path and copies runtime-loaded assets into the build.
 - `.github/workflows/deploy.yml` builds and deploys the site to GitHub Pages.
-- `server.js` serves `/api/analyze-food` and the Gemini Function Calling `/api/order-agent` endpoint; start it with `npm start`.
+- `server.js` serves `/api/analyze-food` and the two-round Gemini `/api/order-agent` workflow; start it with `npm start`.
 - `assets/flash-vegetables/` contains bundled vegetable images; `assets/flash-vegetables/ATTRIBUTION.txt` records their credits.
 - `scripts/optimize-images.mjs` generates max-600px JPEG fallback, WebP, and AVIF versions of product photos with Sharp.
 

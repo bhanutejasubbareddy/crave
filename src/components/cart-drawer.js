@@ -19,11 +19,13 @@ export function renderCart() {
   const entries = Object.entries(cart).filter(([, quantity]) => quantity > 0);
   const quantity = entries.reduce((sum, [, count]) => sum + count, 0);
   $("#cart-count").textContent = quantity;
+  $("#cart-total").textContent = money(0);
   $("#mobile-cart-item-count").textContent = quantity;
   $("#mobile-cart-item-label").textContent = quantity === 1 ? " item in cart" : " items in cart";
   $("#mobile-cart-summary").hidden = quantity === 0;
   document.body.classList.toggle("mobile-cart-summary-open", quantity > 0);
-  $("#secondary-cart-count").textContent = quantity;
+  const secondaryCartCount = $("#secondary-cart-count");
+  if (secondaryCartCount) secondaryCartCount.textContent = quantity;
   $("#cart-title-count").textContent = `(${quantity})`;
   $("#cart-footer").classList.toggle("hidden", quantity === 0);
   $(".drawer-header .section-kicker").textContent = isFlashPage ? "CRAVE FLASH ORDER" : "YOUR FOOD ORDER";
@@ -71,6 +73,7 @@ export function renderCart() {
     const product = item.product || item.dish;
     return sum + product.price * item.count;
   }, 0);
+  $("#cart-total").textContent = money(subtotal);
   const originalTotal = cartItems.reduce((sum, item) => {
     const product = item.product || item.dish;
     return sum + (product.originalPrice || product.price) * item.count;

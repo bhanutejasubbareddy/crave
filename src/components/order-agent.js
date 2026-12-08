@@ -3,12 +3,12 @@ import { persistCartState, saveStorage, state, keys } from "../state/store.js";
 import { renderCart } from "./cart-drawer.js";
 import { dialog, showDialog } from "./modal.js";
 import { showToast } from "./toast.js";
-import { appAsset } from "../utils/routes.js";
+import { appAsset, API_BASE_URL } from "../utils/routes.js";
 import { $, escapeHtml } from "../utils/dom.js";
 import { money } from "../utils/currency.js";
 
 const settingsKey = "crave-order-agent-settings";
-const defaultSettings = { apiBaseUrl: "/api/order-agent", merchantVpa: "merchant@upi" };
+const defaultSettings = { apiBaseUrl: `${API_BASE_URL}/api/order-agent`, merchantVpa: "" };
 const placeholderVpas = new Set(["merchant@upi", "testmerchant@upi"]);
 const settingsDialog = $("#agent-settings-dialog");
 let currentPlan = null;
@@ -21,9 +21,7 @@ function readSettings() {
       apiBaseUrl: typeof saved.apiBaseUrl === "string" && saved.apiBaseUrl.trim()
         ? saved.apiBaseUrl.trim()
         : defaultSettings.apiBaseUrl,
-      merchantVpa: typeof saved.merchantVpa === "string" && saved.merchantVpa.trim()
-        ? saved.merchantVpa.trim()
-        : defaultSettings.merchantVpa,
+      merchantVpa: "",
     };
   } catch (error) {
     console.warn("Could not read the order-agent settings.", error);
@@ -143,7 +141,7 @@ function charges(items) {
 }
 
 function currentDeliveryAddress() {
-  return state.addresses[0] || state.location || "Indiranagar, Bengaluru";
+  return state.addresses[0] || state.location || "Moinabad, Hyderabad";
 }
 
 function setBackendBanner(message, visible = true) {
@@ -195,7 +193,6 @@ function openSettings() {
   const form = $("#agent-settings-form");
   $("#agent-settings-status").textContent = "";
   form.elements.namedItem("apiBaseUrl").value = settings.apiBaseUrl;
-  form.elements.namedItem("merchantVpa").value = settings.merchantVpa;
   if (!settingsDialog.open) settingsDialog.showModal();
   form.elements.namedItem("apiBaseUrl").focus();
 }
@@ -394,108 +391,77 @@ async function refreshPaymentConfiguration(settings) {
   }
 }
 
+function renderSimplePaymentCard(data) {
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(data.upiUri)}`;
+  $("#agent-results").innerHTML = `<article class="agent-payment-card" data-order-id="${escapeHtml(data.orderId)}"><header class="agent-payment-heading"><div><p class="section-kicker">UPI PAYMENT</p><h3>Complete your payment</h3></div><span class="agent-payment-status">Awaiting payment</span></header><p><strong>Order ID:</strong> ${escapeHtml(data.orderId)}</p><p><strong>Item:</strong> ${escapeHtml(data.item)}</p><p class="agent-total"><span>Total amount</span><strong>₹${Number(data.amount).toFixed(2)}</strong></p><img class="agent-upi-qr" width="180" height="180" src="${escapeHtml(qrUrl)}" alt="UPI QR code for ${escapeHtml(data.item)}"><p><a class="primary-button agent-pay-link" href="${escapeHtml(data.upiUri)}">Open UPI App ↗</a></p><button type="button" class="primary-button" data-confirm-order="${escapeHtml(data.orderId)}">I Have Paid / పేమెంట్ పూర్తయింది</button><p class="agent-privacy-note">Order remains awaiting payment until you explicitly confirm below.</p></article>`;
+}
+
 async function prepareOrder(form) {
   const submitButton = $("#agent-submit-button");
+  if (currentPlan?.status === "AWAITING_PAYMENT") {
+    $("#agent-input-status").textContent = "Please confirm or complete the pending payment before starting another order.";
+    return;
+  }
   const prompt = form.elements.namedItem("prompt").value.trim();
-  const imageFile = form.elements.namedItem("image").files[0];
-  const settings = readSettings();
-  if (!prompt && !imageFile) {
-    $("#agent-input-status").textContent = "Describe what you'd like, or attach a food image.";
+  if (!prompt) {
+    $("#agent-input-status").textContent = "Tell me what you'd like to order or ask about the menu.";
     return;
   }
-  if (!isValidVpa(settings.merchantVpa)) {
-    setBackendBanner("Set a valid merchant UPI ID in Settings before creating a payment request.");
-    openSettings();
-    return;
-  }
-
   submitButton.disabled = true;
-  const formControls = [...form.querySelectorAll("textarea, input, select, button")];
-  formControls.forEach((control) => { if (control !== submitButton) control.disabled = true; });
+  const messageContainer = $("#agent-chat-messages");
+  messageContainer.insertAdjacentHTML("beforeend", `<p class="agent-chat-message user-message">${escapeHtml(prompt)}</p>`);
   $("#agent-input-status").textContent = "";
-  $("#agent-results").innerHTML = "";
-  setBackendBanner("", false);
-  setProgress(1, "Understanding your request and matching Crave products…");
+  $("#agent-progress-message").textContent = "Thinking…";
   try {
-    const catalog = productCatalog();
-    const productsById = new Map(catalog.map((product) => [product.productId, product]));
-    const existingItems = existingCartItems(catalog);
-    const image = imageFile ? await encodeImage(imageFile) : { imageBase64: "", mimeType: "" };
-    const plan = await requestPlan({
-      prompt,
-      imageBase64: image.imageBase64,
-      mimeType: image.mimeType,
-      catalog: catalog.map(({ cartKey, ...product }) => product),
-      existingItems,
-      location: currentDeliveryAddress(),
-    }, settings);
-    if (!form.isConnected) return;
-
-    const foodItems = normalizeItems(plan.matchedFoodItems, "food", productsById);
-    const groceryItems = normalizeItems(plan.matchedGroceryItems, "grocery", productsById);
-    if ((foodItems.length && !/^CRV-\d{4}-[A-F0-9]{8}$/.test(plan.foodOrderId || ""))
-        || (groceryItems.length && !/^CRV-\d{4}-[A-F0-9]{8}$/.test(plan.groceryOrderId || ""))) {
-      throw new Error("The order service returned an invalid order ID.");
+    const response = await fetch(apiEndpoint(readSettings().apiBaseUrl), {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "CHAT", message: prompt }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data?.error || `Order service failed (${response.status}).`);
+    messageContainer.insertAdjacentHTML("beforeend", `<p class="agent-chat-message assistant-message">${escapeHtml(data.reply || "I couldn't process that request.")}</p>`);
+    if (data.status === "AWAITING_PAYMENT") {
+      currentPlan = data;
+      form.elements.namedItem("prompt").disabled = true;
+      submitButton.disabled = true;
+      renderSimplePaymentCard(data);
+      $("#agent-progress-message").textContent = "Payment is paused for your confirmation.";
+    } else {
+      $("#agent-progress-message").textContent = "";
     }
-    const foodCharges = charges(foodItems);
-    const groceryCharges = charges(groceryItems);
-    const expectedTotal = foodCharges.total + groceryCharges.total;
-    if (!Number.isInteger(plan.combinedTotalAmount) || plan.combinedTotalAmount !== expectedTotal) {
-      throw new Error("The order total doesn't match Crave's current catalog prices. Please retry.");
-    }
-    if (!foodItems.length && !groceryItems.length) {
-      $("#agent-results").innerHTML = `<article class="agent-no-match"><p>${escapeHtml(plan.reply || "I couldn't find matching products in Crave's catalog.")}</p>${plan.unavailableItems?.length ? `<strong>Unavailable items</strong><ul>${plan.unavailableItems.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>` : ""}</article>`;
-      $("#agent-steps").hidden = true;
-      return;
-    }
-
-    const isPlaceholderVpa = placeholderVpas.has(settings.merchantVpa.toLowerCase());
-    let qrDataUrl = "";
-    if (!isPlaceholderVpa) {
-      const { default: QRCode } = await import("qrcode");
-      const uri = paymentUri(plan, settings.merchantVpa);
-      qrDataUrl = await QRCode.toDataURL(uri, { errorCorrectionLevel: "M", margin: 1, width: 220 });
-    }
-    if (!form.isConnected) return;
-    setProgress(2, "Adding matched items to your food and grocery carts…");
-    await new Promise((resolve) => window.requestAnimationFrame(resolve));
-    state.cart = {};
-    state.flashCart = {};
-    foodItems.forEach((item) => { state.cart[item.cartKey] = item.quantity; });
-    groceryItems.forEach((item) => { state.flashCart[item.cartKey] = item.quantity; });
-    persistCartState();
-    renderCart();
-    window.dispatchEvent(new CustomEvent("crave:agent-cart-updated"));
-    refreshCartBadges();
-    setProgress(3, "Preparing your combined UPI payment card…");
-    await new Promise((resolve) => window.requestAnimationFrame(resolve));
-    currentPlan = {
-      ...plan,
-      language: ["English", "Telugu", "Tenglish"].includes(plan.language) ? plan.language : "English",
-      nutritionSummary: typeof plan.nutritionSummary === "string" ? plan.nutritionSummary : "",
-      unavailableItems: Array.isArray(plan.unavailableItems) ? plan.unavailableItems.filter((item) => typeof item === "string") : [],
-    };
-    renderPaymentCard(currentPlan, foodItems, groceryItems, foodCharges, groceryCharges, qrDataUrl, settings);
-    currentPlan.foodItems = foodItems;
-    currentPlan.groceryItems = groceryItems;
-    currentPlan.foodCharges = foodCharges;
-    currentPlan.groceryCharges = groceryCharges;
-    currentPlan.qrDataUrl = qrDataUrl;
-    setAllStepsDone();
-    $("#agent-progress-message").textContent = "Your items are ready. Payment stays in your control.";
-    window.dispatchEvent(new CustomEvent("crave:agent-order-ready"));
+    messageContainer.scrollTop = messageContainer.scrollHeight;
+    form.elements.namedItem("prompt").value = "";
   } catch (error) {
     console.error("Order-agent request failed.", error);
-    if (!form.isConnected) return;
     const message = error.name === "AbortError"
       ? "The order service took too long to respond. Please try again."
       : error instanceof Error ? error.message : "The order request failed.";
     $("#agent-input-status").textContent = message;
-    setBackendBanner(`${message} Check the backend URL and server settings.`, true);
-    $("#agent-steps").hidden = true;
   } finally {
-    submitButton.disabled = false;
-    formControls.forEach((control) => { if (control !== submitButton) control.disabled = false; });
+    submitButton.disabled = currentPlan?.status === "AWAITING_PAYMENT";
+  }
+}
+
+async function confirmOrder(orderId) {
+  const button = $(`[data-confirm-order="${CSS.escape(orderId)}"]`);
+  if (!button) return;
+  button.disabled = true;
+  try {
+    const response = await fetch(apiEndpoint(readSettings().apiBaseUrl), {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "CONFIRM_PAYMENT", orderId }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data?.error || `Confirmation failed (${response.status}).`);
+    $("#agent-results").innerHTML = `<article class="agent-confirmation-card"><span class="agent-confirmation-icon" aria-hidden="true">✓</span><p class="section-kicker">ORDER CONFIRMED</p><h3>Order Confirmed</h3><p>${escapeHtml(data.reply)}</p><p><strong>Order ID:</strong> ${escapeHtml(data.orderId)}</p><p><strong>${escapeHtml(data.item)}</strong> · ₹${Number(data.amount).toFixed(2)}</p></article>`;
+    $("#agent-chat-messages").insertAdjacentHTML("beforeend", `<p class="agent-chat-message assistant-message">${escapeHtml(data.reply)}</p>`);
+    currentPlan = null;
+    $("#agent-prompt").disabled = false;
+    $("#agent-submit-button").disabled = false;
+  } catch (error) {
+    console.error("Payment confirmation request failed.", error);
+    $("#agent-input-status").textContent = error instanceof Error ? error.message : "Could not confirm the order. Please retry.";
+    button.disabled = false;
   }
 }
 
@@ -552,6 +518,11 @@ function bindAgentEvents(form) {
     $("#agent-image-name").textContent = event.target.files[0]?.name || "";
   });
   $("#agent-results").addEventListener("click", async (event) => {
+    const confirmButton = event.target.closest("[data-confirm-order]");
+    if (confirmButton) {
+      await confirmOrder(confirmButton.dataset.confirmOrder);
+      return;
+    }
     if (event.target.closest("[data-agent-configure-payment]")) openSettings();
     if (event.target.closest("[data-agent-edit-address]")) {
       const addressForm = $("#agent-address-form");
@@ -638,15 +609,14 @@ export function openOrderAgentDialog() {
         <li data-agent-step="payment" data-status="waiting"><span>3</span>Prepare payment</li>
       </ol>
       <p class="agent-progress-message" id="agent-progress-message" aria-live="polite"></p>
+      <div class="agent-chat-messages" id="agent-chat-messages" role="log" aria-live="polite" aria-relevant="additions"><p class="agent-chat-message assistant-message">Hi! Ask about the menu or tell me what you’d like to order.</p></div>
       <div class="agent-input-status" id="agent-input-status" role="status" aria-live="polite"></div>
       <div class="agent-results" id="agent-results" aria-live="polite"></div>
       <form id="order-agent-form" class="order-agent-form">
         <label class="agent-sr-only" for="agent-prompt">Describe the food or groceries you want</label>
-        <textarea id="agent-prompt" name="prompt" rows="2" maxlength="1500" placeholder="e.g. Make tomato curry for 3 people / రేపటి సలాడ్ కోసం కూరగాయలు"></textarea>
+        <textarea id="agent-prompt" name="prompt" rows="2" maxlength="1000" placeholder="e.g. Chicken Dum Biryani / నాకు బిర్యానీ కావాలి"></textarea>
         <div class="agent-input-actions">
-          <label class="agent-attach-button" for="agent-image-input">Add food image</label>
           <input id="agent-image-input" name="image" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-          <span class="agent-image-name" id="agent-image-name"></span>
           <label class="agent-sr-only" for="agent-voice-language">Voice language</label>
           <select id="agent-voice-language" aria-label="Voice input language"><option value="en-IN">English / Tenglish</option><option value="te-IN">తెలుగు</option></select>
           <button type="button" class="secondary-button agent-mic-button" id="agent-mic-button" aria-label="Speak your order">🎙 Speak</button>
@@ -674,6 +644,11 @@ export function openOrderAgentDialog() {
     setAllStepsDone();
     $("#agent-progress-message").textContent = "Your items are ready. Payment stays in your control.";
     refreshPaymentConfiguration(settings);
+  } else if (currentPlan?.status === "AWAITING_PAYMENT") {
+    renderSimplePaymentCard(currentPlan);
+    $("#agent-prompt").disabled = true;
+    $("#agent-submit-button").disabled = true;
+    $("#agent-progress-message").textContent = "Payment is paused for your confirmation.";
   }
   $("#agent-prompt").focus();
 }
@@ -687,7 +662,7 @@ $("#agent-settings-form").addEventListener("submit", (event) => {
   const form = event.target;
   const settings = {
     apiBaseUrl: String(new FormData(form).get("apiBaseUrl") || "").trim(),
-    merchantVpa: String(new FormData(form).get("merchantVpa") || "").trim(),
+    merchantVpa: "",
   };
   if (!settings.apiBaseUrl) {
     form.elements.namedItem("apiBaseUrl").setCustomValidity("Enter the API path or hosted API URL.");
@@ -695,12 +670,6 @@ $("#agent-settings-form").addEventListener("submit", (event) => {
     return;
   }
   form.elements.namedItem("apiBaseUrl").setCustomValidity("");
-  if (!isValidVpa(settings.merchantVpa)) {
-    form.elements.namedItem("merchantVpa").setCustomValidity("Enter a valid merchant UPI ID.");
-    form.reportValidity();
-    return;
-  }
-  form.elements.namedItem("merchantVpa").setCustomValidity("");
   try {
     apiEndpoint(settings.apiBaseUrl);
     saveSettings(settings);

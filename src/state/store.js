@@ -45,7 +45,7 @@ export const state = {
   account: readStorage(keys.account, null),
   addresses: readStorage(keys.addresses, []),
   wishlist: readStorage(keys.wishlist, []),
-  location: readStorage(keys.location, "Indiranagar, Bengaluru"),
+  location: readStorage(keys.location, "Moinabad, Hyderabad"),
   category: "All",
   flashCategory: null,
   flashStoreCategory: "All items",

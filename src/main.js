@@ -23,6 +23,8 @@ const flashImagePromises = new Map();
 const usedFlashImageUrls = new Map();
 let nextFlashImageSearchAt = 0;
 let flashImageSearchQueue = Promise.resolve();
+const flashSearchPlaceholders = ['Search "milk"', 'Search "curd"', 'Search "chocolate"', 'Search "rice"', 'Search "chips"'];
+let flashSearchPlaceholderIndex = 0;
 const flashImageObserver = "IntersectionObserver" in window
   ? new IntersectionObserver((entries, observer) => {
     entries.forEach((entry) => {
@@ -156,23 +158,27 @@ function renderRoute() {
   document.body.classList.toggle("flash-page-mode", isFlashPage);
   document.body.classList.toggle("orders-page-mode", isOrdersPage);
   document.body.classList.toggle("crave-header-mode", !isFlashPage);
+  updateAccountButton();
   $("#brand-logo").setAttribute("aria-label", isFlashPage ? "Crave Flash home" : "Crave home");
   $("#flash-page").hidden = !isFlashPage;
   $("#orders-page").hidden = !isOrdersPage;
   if (isFlashPage) $("#flash-button").setAttribute("aria-current", "page");
   else $("#flash-button").removeAttribute("aria-current");
+  $("#flash-button .flash-header-label").textContent = "Crave Flash";
+  $("#flash-button").hidden = isFlashPage;
+  $("#flash-button").setAttribute("href", isFlashPage ? "./" : "?view=flash");
   document.querySelectorAll(".primary-nav [aria-current]").forEach((link) => link.removeAttribute("aria-current"));
   const activeNavLink = isFlashPage ? document.querySelector("[data-nav-groceries]")
     : isOrdersPage ? $("#orders-button")
       : document.querySelector("[data-nav-food]");
   activeNavLink?.setAttribute("aria-current", "page");
   document.title = isFlashPage
-    ? "Crave Flash - Delivered in 10–15 minutes"
+    ? "Crave Flash - Delivered in 18 minutes"
     : isOrdersPage ? "My Orders - Crave"
       : "Crave - Food delivery, made delightful";
   $("#search-input").placeholder = isFlashPage
     ? "Search for fruits, vegetables, chocolates..."
-    : "Search for dishes or restaurants";
+    : "Search for restaurant, cuisine or a dish";
   $("#search-input").value = isFlashPage ? state.flashQuery : state.foodQuery;
   $("#hero-search-input").value = state.foodQuery;
   syncSearchClearButton();
@@ -191,6 +197,14 @@ function renderRoute() {
     window.scrollTo(0, 0);
   }
 }
+
+window.setInterval(() => {
+  if (!document.body.classList.contains("flash-page-mode")) return;
+  const input = $("#search-input");
+  if (document.activeElement === input || input.value) return;
+  flashSearchPlaceholderIndex = (flashSearchPlaceholderIndex + 1) % flashSearchPlaceholders.length;
+  input.placeholder = flashSearchPlaceholders[flashSearchPlaceholderIndex];
+}, 2200);
 
 function navigateTo(url) {
   const target = new URL(url, window.location.href);
@@ -234,7 +248,7 @@ function visibleRestaurants() {
       && restaurantMatchesCategory(restaurant)
       && (!state.flashCategory || flashMatchesRestaurant(restaurant))
       && (!state.vegOnly || restaurant.veg)
-      && (!state.topRated || restaurant.rating >= 4.5)
+      && (!state.topRated || restaurant.rating >= 4.0)
       && (!state.offersOnly || restaurant.offer)
       && (state.priceFilter === "all"
         || (state.priceFilter === "under-300" && restaurant.cost <= 300)
@@ -270,18 +284,20 @@ function renderRestaurants() {
   restaurantGrid.innerHTML = displayedRestaurants.map((restaurant) => {
     const dish = restaurant.dishes.find((item) => item.popular) || restaurant.dishes[0];
     const key = `${restaurant.id}:${dish.id}`;
+    const offerPercent = String(restaurant.offer || "").match(/\d+%/)?.[0];
     return `
       <article class="restaurant-card ${restaurant.flashOnly ? "flash-restaurant-card" : ""}">
         <button class="restaurant-image-button" type="button" data-open-restaurant="${restaurant.id}" aria-label="View ${restaurant.name} menu">
           <img class="restaurant-image" src="${foodImage(restaurant.image)}" alt="${restaurant.name} dishes" width="700" height="465" data-fallback-logo loading="lazy" decoding="async">
-          <span class="offer-badge">${restaurant.offer}</span>
+          ${restaurant.id !== "cravy-flash" ? '<span class="promoted-badge">Promoted</span>' : ""}
+          <span class="offer-badge">${offerPercent ? `${offerPercent} OFF` : restaurant.offer}</span>
           <span class="delivery-time">${restaurant.delivery} min</span>
         </button>
         <button class="favorite-toggle ${state.favorites.includes(restaurant.id) ? "is-favorite" : ""}" type="button" data-favorite="${restaurant.id}" aria-label="${state.favorites.includes(restaurant.id) ? "Remove from" : "Add to"} favorites" aria-pressed="${state.favorites.includes(restaurant.id)}">${state.favorites.includes(restaurant.id) ? "♥" : "♡"}</button>
         <button class="restaurant-details" type="button" data-open-restaurant="${restaurant.id}">
           <span class="restaurant-title-row"><strong>${restaurant.name}</strong><span class="rating"><span aria-hidden="true">★</span> ${restaurant.rating}</span></span>
           <span class="restaurant-cuisine">${restaurant.cuisine}</span>
-          <span class="restaurant-meta"><span>${money(restaurant.cost)} for two</span><span class="meta-dot" aria-hidden="true">·</span><span>${restaurant.veg ? "Pure veg" : "Popular pick"}</span></span>
+          <span class="restaurant-meta"><span>${money(Math.max(99, Math.round(restaurant.cost * 0.7)))} for one</span><span class="meta-dot" aria-hidden="true">·</span><span>${restaurant.delivery}–${restaurant.delivery + 5} min</span></span>
         </button>
         <button class="restaurant-menu-button" type="button" data-open-restaurant="${restaurant.id}">View Menu <span aria-hidden="true">→</span></button>
         <div class="restaurant-dish-preview">
@@ -299,14 +315,17 @@ function renderRestaurants() {
 function renderFlashCatalog() {
   flashImageObserver?.disconnect();
   renderFlashCategories();
+  renderFlashCategoryDirectory();
 
   const query = state.flashQuery.trim().toLocaleLowerCase();
   const restaurant = restaurants.find((item) => item.id === "cravy-flash");
   const selectedShelf = flashStoreShelves.find((shelf) => shelf.id === state.flashShelfFilter);
+  const selectedCategory = flashCatalogCategories.find((category) => category.filter === state.flashStoreCategory);
+  const selectedCategoryFilters = selectedCategory?.filters || [state.flashStoreCategory];
   let items = (selectedShelf ? selectedShelf.products() : restaurant.dishes)
-    .filter((product) => state.flashShelfFilter || state.flashStoreCategory === "All items" || product.flashCategory === state.flashStoreCategory)
+    .filter((product) => state.flashShelfFilter || state.flashStoreCategory === "All items" || selectedCategoryFilters.includes(product.flashCategory))
     .filter((product) => !state.flashOffersOnly || product.discountPercent >= 18)
-    .filter((product) => !query || `${product.name} ${product.teluguName || ""} ${product.description} ${product.flashCategory}`.toLocaleLowerCase().includes(query));
+    .filter((product) => !query || `${product.name} ${product.teluguName || ""} ${product.description} ${product.flashCategory} ${flashCatalogCategories.find((category) => category.filter === product.flashCategory)?.label || ""}`.toLocaleLowerCase().includes(query));
   if (state.flashSort === "price-low") items.sort((first, second) => first.price - second.price);
   if (state.flashSort === "price-high") items.sort((first, second) => second.price - first.price);
 
@@ -339,6 +358,14 @@ function renderFlashCatalog() {
       loadFlashProductImage(image, product);
     }
   });
+}
+
+function renderFlashCategoryDirectory() {
+  const directory = $("#flash-category-directory");
+  if (!directory || directory.dataset.rendered) return;
+  const categories = flashCatalogCategories.filter((category) => category.filter !== "All items");
+  directory.innerHTML = `<strong>Categories</strong><div class="flash-footer-category-columns">${[0, 1, 2].map((column) => `<div>${categories.slice(column * 10, column === 2 ? categories.length : (column + 1) * 10).map((category) => `<button type="button" data-footer-flash-filter="${category.filter}">${category.label}</button>`).join("")}</div>`).join("")}</div>`;
+  directory.dataset.rendered = "true";
 }
 
 document.addEventListener("error", (event) => {
@@ -430,7 +457,6 @@ function openCart() {
   cartDrawer.setAttribute("aria-hidden", "false");
   $("#cart-button").setAttribute("aria-expanded", "true");
   $("#mobile-cart-open").setAttribute("aria-expanded", "true");
-  $("#secondary-cart-button").setAttribute("aria-expanded", "true");
   overlay.classList.remove("hidden");
   overlay.setAttribute("aria-hidden", "false");
   document.body.classList.add("drawer-open");
@@ -443,7 +469,6 @@ function closeCart() {
   cartDrawer.inert = true;
   $("#cart-button").setAttribute("aria-expanded", "false");
   $("#mobile-cart-open").setAttribute("aria-expanded", "false");
-  $("#secondary-cart-button").setAttribute("aria-expanded", "false");
   overlay.classList.add("hidden");
   overlay.setAttribute("aria-hidden", "true");
   document.body.classList.remove("drawer-open");
@@ -691,17 +716,27 @@ function openAccountDialog() {
 
 function updateAccountButton() {
   const accountName = state.account?.name?.trim() || "";
+  const signedIn = Boolean(state.account);
+  $("#account-control").hidden = !signedIn;
+  $("#signup-button").hidden = signedIn;
   const avatar = $("#account-button .avatar");
-  const icon = avatar.querySelector("svg");
   const initial = avatar.querySelector(".account-initial");
-  const hasAccountName = Boolean(accountName);
-
-  icon.hidden = hasAccountName;
-  initial.hidden = !hasAccountName;
-  initial.textContent = hasAccountName ? accountName.charAt(0).toUpperCase() : "";
-  $("#account-label").textContent = hasAccountName ? accountName : "Account";
-  $("#account-button").setAttribute("aria-label", hasAccountName ? `Account menu for ${accountName}` : "Open account menu");
+  initial.textContent = accountName ? accountName.charAt(0).toUpperCase() : "B";
+  $("#account-label").textContent = accountName || "Bhanuteja Subbareddy";
+  $("#account-button").setAttribute("aria-label", accountName ? `Open account for ${accountName}` : "Open account");
+  $("#account-button").setAttribute("aria-haspopup", "dialog");
 }
+
+window.addEventListener("storage", (event) => {
+  if (event.key !== keys.account && event.key !== null) return;
+  try {
+    state.account = event.key === null || !event.newValue ? null : JSON.parse(event.newValue);
+  } catch {
+    state.account = null;
+  }
+  updateAccountButton();
+  setAccountMenuOpen(false);
+});
 
 function renderAccountMenu() {
   const items = state.account
@@ -725,8 +760,9 @@ function renderAccountMenu() {
 
 function setAccountMenuOpen(open) {
   const menu = $("#account-menu");
+  if (!menu) return;
   menu.hidden = !open;
-  $("#account-button").setAttribute("aria-expanded", String(open));
+  $("#account-button")?.setAttribute("aria-expanded", String(open));
 }
 
 function renderAccountSettingsDialog() {
@@ -742,6 +778,45 @@ function signOutAccount() {
   showToast("You've signed out.");
 }
 
+function saveDemoAccount(contact, name = "") {
+  state.account = {
+    name: name.trim() || "Bhanuteja Subbareddy",
+    contact: contact.trim(),
+  };
+  saveStorage(keys.account, state.account);
+  updateAccountButton();
+  setAccountMenuOpen(false);
+}
+
+function showActiveViewOffers(event) {
+  event.preventDefault();
+  if (currentRoute() === "/flash") {
+    state.flashOffersOnly = true;
+    state.flashStoreCategory = "All items";
+    state.flashShelfFilter = null;
+    state.flashQuery = "";
+    $("#search-input").value = "";
+    renderFlashCatalog();
+    $("#flash-products").scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+
+  state.foodQuery = "";
+  state.offersOnly = true;
+  state.vegOnly = false;
+  state.topRated = false;
+  state.favoritesOnly = false;
+  state.priceFilter = "all";
+  state.category = "All";
+  state.flashCategory = null;
+  $("#search-input").value = "";
+  $("#hero-search-input").value = "";
+  syncFilters();
+  state.restaurantsExpanded = true;
+  renderRestaurants();
+  $("#restaurants").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 function renderAccountDialog(activeTab = "profile", authMode = "sign-in") {
   if (!state.account && activeTab === "orders") {
     showDialog(`<div class="simple-dialog"><p class="section-kicker">ORDER HISTORY</p><h2 id="dialog-title">My orders</h2>${renderOrderHistory()}</div>`);
@@ -749,7 +824,18 @@ function renderAccountDialog(activeTab = "profile", authMode = "sign-in") {
   }
 
   if (!state.account) {
-    showDialog(`<div class="simple-dialog"><div class="account-avatar">✦</div><p class="section-kicker">YOUR CRAVE ACCOUNT</p><h2 id="dialog-title">${authMode === "sign-up" ? "Create your account" : "Welcome back"}</h2><p>This demo saves your profile on this device. No account is created on a server.</p><div class="account-auth-tabs"><button type="button" data-account-mode="sign-in" class="${authMode === "sign-in" ? "selected" : ""}">Sign in</button><button type="button" data-account-mode="sign-up" class="${authMode === "sign-up" ? "selected" : ""}">Sign up</button></div><form id="account-form" class="checkout-form" data-auth-mode="${authMode}">${authMode === "sign-up" ? '<label>Your name<input name="name" type="text" autocomplete="name" placeholder="e.g. Alex Morgan" required minlength="2"></label>' : ""}<label>Mobile number or email<input name="contact" type="text" autocomplete="username" placeholder="9876543210 or you@example.com" required></label><label>Password<div class="password-input-row"><input name="password" type="password" autocomplete="${authMode === "sign-up" ? "new-password" : "current-password"}" minlength="8" placeholder="At least 8 characters" required><button type="button" data-toggle-password aria-label="Show password" aria-pressed="false">Show</button></div></label><button class="primary-button checkout-submit" type="submit">${authMode === "sign-up" ? "Create demo profile" : "Continue"}</button></form><p class="account-demo-note">Demo only: passwords are checked in this form, never saved or sent. Authentication is not connected.</p></div>`);
+    const isSignUp = authMode === "sign-up";
+    const isEmailLogin = authMode === "email";
+    showDialog(`<div class="simple-dialog auth-dialog ${isSignUp ? "is-signup" : "is-login"}">
+      <div class="auth-dialog-heading"><h2 id="dialog-title">${isSignUp ? "Sign up" : "Login"}</h2><button class="auth-close-button" type="button" data-close-dialog aria-label="Close dialog">×</button></div>
+      ${isSignUp
+        ? `<form id="account-form" class="checkout-form auth-form" data-auth-mode="sign-up"><label>Full Name<input name="name" type="text" autocomplete="name" placeholder="Full Name" required minlength="2"></label><label>Email<input name="contact" type="email" autocomplete="email" placeholder="Email" required></label><label class="auth-checkbox"><input name="terms" type="checkbox" required><span>I agree to Crave's <a href="#">Terms of Service</a>, <a href="#">Privacy Policy</a> and <a href="#">Content Policies</a></span></label><button class="primary-button checkout-submit" type="submit" disabled>Create account</button></form>`
+        : `<form id="account-form" class="checkout-form auth-form" data-auth-mode="sign-in"><label class="phone-field-label">Phone<div class="phone-input-row"><button type="button" class="country-selector" aria-label="Country selector">🇮🇳 +91 <span aria-hidden="true">▾</span></button><input name="contact" type="tel" inputmode="numeric" autocomplete="tel" placeholder="Phone" required pattern="[6-9][0-9]{9}"></div></label><button class="primary-button checkout-submit" type="submit">Send One Time Password</button></form>`}
+      <div class="auth-divider"><span>or</span></div>
+      ${isSignUp ? "" : '<button class="auth-secondary-button" type="button" data-demo-email><span class="email-icon" aria-hidden="true">✉</span><span>Continue with Email</span></button>'}
+      <button class="auth-secondary-button" type="button" data-demo-google><span class="google-icon" aria-hidden="true">G</span><span>Sign in with Google</span></button>
+      <p class="auth-footer-link">${isSignUp ? "Already have an account?" : "New to Crave?"} <button type="button" data-account-mode="${isSignUp ? "sign-in" : "sign-up"}">${isSignUp ? "Log in" : "Create account"}</button></p>
+    </div>`);
     return;
   }
 
@@ -757,7 +843,6 @@ function renderAccountDialog(activeTab = "profile", authMode = "sign-in") {
     ["profile", "My profile"],
     ["orders", "My orders"],
     ["addresses", "Saved addresses"],
-    ["wishlist", "Wishlist"],
   ];
   let content = "";
   if (activeTab === "profile") {
@@ -862,6 +947,22 @@ $("#flash-page").addEventListener("click", (event) => {
     return;
   }
 
+  const shelfScroll = event.target.closest("[data-shelf-scroll]");
+  if (shelfScroll) {
+    shelfScroll.previousElementSibling?.scrollBy({ left: 520, behavior: "smooth" });
+    return;
+  }
+
+  const footerCategory = event.target.closest("[data-footer-flash-filter]");
+  if (footerCategory) {
+    state.flashStoreCategory = footerCategory.dataset.footerFlashFilter;
+    state.flashShelfFilter = null;
+    state.flashOffersOnly = false;
+    renderFlashCatalog();
+    $("#flash-products").scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+
   const shelfFilter = event.target.closest(".flash-shelf-more[data-flash-shelf]");
   if (!shelfFilter) return;
   state.flashStoreCategory = "All items";
@@ -916,6 +1017,73 @@ $("#sort-select").addEventListener("change", (event) => {
   state.restaurantsExpanded = false;
   renderRestaurants();
 });
+document.querySelectorAll("[data-quick-filter]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const filter = button.dataset.quickFilter;
+    const quickPopover = $("#quick-filter-popover");
+    const cuisineMenu = $("#cuisine-menu");
+    if (filter === "all") {
+      const isOpen = !quickPopover.hidden;
+      quickPopover.hidden = isOpen;
+      cuisineMenu.hidden = true;
+      button.setAttribute("aria-expanded", String(!isOpen));
+      return;
+    }
+    if (filter === "cuisines") {
+      const isOpen = !cuisineMenu.hidden;
+      cuisineMenu.hidden = isOpen;
+      quickPopover.hidden = true;
+      button.setAttribute("aria-expanded", String(!isOpen));
+      return;
+    }
+    document.querySelectorAll("[data-quick-filter]").forEach((item) => item.classList.toggle("active", item === button));
+    if (filter === "veg") state.vegOnly = !state.vegOnly;
+    if (filter === "rating") state.topRated = !state.topRated;
+    if (filter === "fast") state.sort = "delivery";
+    syncFilters();
+  });
+});
+document.querySelectorAll("[data-quick-sort]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const sort = button.dataset.quickSort;
+    if (sort === "rating") state.topRated = true;
+    if (sort === "delivery") state.sort = "delivery";
+    if (sort === "cost") state.sort = "cost-low";
+    $("#quick-filter-popover").hidden = true;
+    $("[data-quick-filter='all']").setAttribute("aria-expanded", "false");
+    syncFilters();
+  });
+});
+document.querySelectorAll("[data-cuisine]").forEach((button) => {
+  button.addEventListener("click", () => {
+    state.category = button.dataset.cuisine;
+    state.restaurantsExpanded = false;
+    $("#cuisine-menu").hidden = true;
+    $("[data-quick-filter='cuisines']").setAttribute("aria-expanded", "false");
+    renderCategories();
+    renderRestaurants();
+  });
+});
+document.querySelector(".food-discovery")?.addEventListener("click", (event) => {
+  const brand = event.target.closest("[data-brand-restaurant]");
+  if (brand) {
+    event.preventDefault();
+    openRestaurant(brand.dataset.brandRestaurant);
+    return;
+  }
+  const arrow = event.target.closest("[data-brand-scroll]");
+  if (arrow) {
+    $("#top-brands-list").scrollBy({ left: arrow.dataset.brandScroll === "right" ? 650 : -650, behavior: "smooth" });
+  }
+});
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".food-filter-bar")) {
+    $("#quick-filter-popover").hidden = true;
+    $("#cuisine-menu").hidden = true;
+    $("[data-quick-filter='all']")?.setAttribute("aria-expanded", "false");
+    $("[data-quick-filter='cuisines']")?.setAttribute("aria-expanded", "false");
+  }
+});
 $("#show-more-restaurants").addEventListener("click", () => {
   state.restaurantsExpanded = !state.restaurantsExpanded;
   renderRestaurants();
@@ -949,94 +1117,41 @@ async function openOrderAgent() {
 }
 $("#food-analysis-button").addEventListener("click", openOrderAgent);
 $("#order-agent-header-button").addEventListener("click", openOrderAgent);
-$("#account-button").addEventListener("click", () => {
-  if (currentRoute() === "/flash") {
-    openAccountDialog();
-    return;
-  }
-  const shouldOpen = $("#account-menu").hidden;
-  if (shouldOpen) renderAccountMenu();
-  setAccountMenuOpen(shouldOpen);
-  if (shouldOpen) $("#account-menu").querySelector('[role="menuitem"]')?.focus();
-});
-$("#account-menu").addEventListener("click", (event) => {
-  const action = event.target.closest("[data-account-menu-action]")?.dataset.accountMenuAction;
-  if (!action) return;
-  setAccountMenuOpen(false);
-  if (action === "login") renderAccountDialog("sign-in");
-  else if (action === "signup") renderAccountDialog("sign-in", "sign-up");
-  else if (action === "profile") renderAccountDialog("profile");
-  else if (action === "orders") navigateTo(routeUrl("/orders"));
-  else if (action === "addresses") renderAccountDialog("addresses");
-  else if (action === "settings") renderAccountSettingsDialog();
-  else if (action === "logout") signOutAccount();
-});
-document.addEventListener("click", (event) => {
-  if (!event.target.closest(".account-control")) setAccountMenuOpen(false);
-});
-document.addEventListener("keydown", (event) => {
-  const menu = $("#account-menu");
-  if (menu.hidden) return;
-  if (event.key === "Escape") {
-    event.preventDefault();
-    setAccountMenuOpen(false);
-    $("#account-button").focus();
-    return;
-  }
-  const items = [...menu.querySelectorAll('[role="menuitem"]')];
-  const index = items.indexOf(document.activeElement);
-  const nextIndex = event.key === "ArrowDown" ? (index + 1) % items.length
-    : event.key === "ArrowUp" ? (index - 1 + items.length) % items.length
-      : event.key === "Home" ? 0
-        : event.key === "End" ? items.length - 1
-          : -1;
-  if (nextIndex >= 0) {
-    event.preventDefault();
-    items[nextIndex]?.focus();
-  }
-});
-document.addEventListener("focusin", (event) => {
-  if (!event.target.closest(".account-control")) setAccountMenuOpen(false);
-});
-$("#signup-button").addEventListener("click", () => renderAccountDialog("sign-in", "sign-up"));
-$("#orders-button").addEventListener("click", () => navigateTo(routeUrl("/orders")));
+$("#offers-nav-link").addEventListener("click", showActiveViewOffers);
+$("#account-button").addEventListener("click", openAccountDialog);
+$("#signup-button").addEventListener("click", () => renderAccountDialog("sign-in"));
+$("#orders-button").addEventListener("click", () => state.account ? renderAccountDialog("orders") : openAccountDialog());
 $("#mobile-orders-button").addEventListener("click", () => navigateTo(routeUrl("/orders")));
 $("#cart-button").addEventListener("click", openCart);
 $("#mobile-cart-open").addEventListener("click", openCart);
-$("#secondary-cart-button").addEventListener("click", openCart);
 $("#mobile-account-button").addEventListener("click", openAccountDialog);
 $("#mobile-menu-button").addEventListener("click", openNavigationDrawer);
 $("#nav-rail-toggle").addEventListener("click", (event) => {
-  const expanded = document.body.classList.toggle("nav-rail-expanded");
   const button = event.currentTarget;
+  const navigation = $("#header-nav-strip");
+  const expanded = !navigation.classList.contains("is-collapsed");
+  navigation.classList.toggle("is-collapsed", expanded);
   button.setAttribute("aria-expanded", String(expanded));
-  button.setAttribute("aria-label", expanded ? "Collapse navigation" : "Expand navigation");
-  button.querySelector(".nav-label").textContent = expanded ? "Collapse navigation" : "Expand navigation";
+  button.setAttribute("aria-label", expanded ? "Expand navigation" : "Collapse navigation");
+  button.querySelector("span:last-child").textContent = expanded ? "Show menu" : "Menu";
 });
-function syncInfoPanelToggle() {
-  const toggle = $("#info-panel-toggle");
-  const isDesktopPanel = window.innerWidth >= 1280;
-  const isTabletOrCompactDesktop = window.innerWidth >= 768;
-  const isExpanded = isDesktopPanel
-    ? !document.body.classList.contains("info-panel-collapsed")
-    : isTabletOrCompactDesktop && document.body.classList.contains("info-panel-open");
-  toggle.setAttribute("aria-expanded", String(isExpanded));
-}
 $("#info-panel-toggle").addEventListener("click", () => {
-  if (window.innerWidth >= 1280) {
-    document.body.classList.toggle("info-panel-collapsed");
-  } else if (window.innerWidth >= 768) {
-    document.body.classList.toggle("info-panel-open");
-  }
-  syncInfoPanelToggle();
+  const popover = $("#quick-info-popover");
+  const cart = currentRoute() === "/flash" ? state.flashCart : state.cart;
+  const itemCount = Object.values(cart).reduce((total, count) => total + count, 0);
+  $("#quick-info-cart").textContent = `${itemCount} ${itemCount === 1 ? "item" : "items"}`;
+  popover.hidden = !popover.hidden;
+  $("#info-panel-toggle").setAttribute("aria-expanded", String(!popover.hidden));
 });
-window.addEventListener("resize", syncInfoPanelToggle);
-syncInfoPanelToggle();
 $(".close-cart-button").addEventListener("click", closeCart);
 $(".dialog-close").addEventListener("click", () => dialog.close());
 overlay.addEventListener("click", closeCart);
 $("#checkout-button").addEventListener("click", () => {
   if (!agentPaymentPending) {
+    if (!state.account) {
+      openAccountDialog();
+      return;
+    }
     openCheckout();
     return;
   }
@@ -1054,7 +1169,7 @@ $("#footer-help").addEventListener("click", (event) => {
 });
 [
   ["flash-support-link", "CUSTOMER SUPPORT", "How can we help?", "This demo has no live support channel because orders are not sent to stores. See the checkout and privacy notes for how the sample experience works."],
-  ["flash-about-link", "ABOUT CRAVE FLASH", "Freshness, in a flash.", "Crave Flash is your neighbourhood grocery demo for market-fresh produce, daily essentials and little treats, delivered in 10–15 minutes."],
+  ["flash-about-link", "ABOUT CRAVE FLASH", "Freshness, in a flash.", "Crave Flash is your neighbourhood grocery demo for market-fresh produce, daily essentials and little treats, delivered in 18 minutes."],
   ["flash-privacy-link", "PRIVACY", "Your data stays on this device.", "This frontend demo saves your cart, profile, addresses, wishlist and order history in your browser's local storage. It does not process payments or send orders to a store."],
   ["flash-terms-link", "TERMS & CONDITIONS", "A quick note.", "Crave Flash is a sample shopping experience. Product prices and availability are illustrative, and checkout orders are saved only in your browser. No real payment or delivery is arranged."],
 ].forEach(([id, kicker, title, copy]) => {
@@ -1129,11 +1244,23 @@ document.addEventListener("click", (event) => {
 window.addEventListener("popstate", renderRoute);
 
 $("#dialog-content").addEventListener("change", (event) => {
+  if (event.target.closest("#account-form[data-auth-mode='sign-up']")) {
+    const form = event.target.closest("#account-form");
+    const submit = form.querySelector(".checkout-submit");
+    submit.disabled = !form.elements.name.value.trim() || !form.elements.contact.value.trim() || !form.elements.terms.checked;
+  }
   const priceFilter = event.target.closest("[data-price-filter]");
   if (!priceFilter) return;
   state.priceFilter = priceFilter.value;
   state.restaurantsExpanded = false;
   renderRestaurants();
+});
+
+$("#dialog-content").addEventListener("input", (event) => {
+  const form = event.target.closest("#account-form[data-auth-mode='sign-up']");
+  if (!form) return;
+  const submit = form.querySelector(".checkout-submit");
+  submit.disabled = !form.elements.name.value.trim() || !form.elements.contact.value.trim() || !form.elements.terms.checked;
 });
 
 $("#dialog-content").addEventListener("submit", async (event) => {
@@ -1153,12 +1280,11 @@ $("#dialog-content").addEventListener("submit", async (event) => {
   if (event.target.id === "account-form") {
     const formData = new FormData(event.target);
     const contact = String(formData.get("contact")).trim();
-    const name = String(formData.get("name") || contact.split("@")[0]).trim();
-    state.account = { name, contact };
-    saveStorage(keys.account, state.account);
-    updateAccountButton();
-    renderAccountDialog("profile");
-    showToast("Demo profile saved on this device.");
+    const name = String(formData.get("name") || "Bhanuteja Subbareddy").trim();
+    saveDemoAccount(contact, name);
+    if (event.target.dataset.authMode === "sign-up") dialog.close();
+    else renderAccountDialog("profile");
+    showToast(event.target.dataset.authMode === "sign-up" ? "Your Crave account is ready." : "OTP sent to your phone.");
   }
   if (event.target.id === "profile-form") {
     const formData = new FormData(event.target);
@@ -1219,6 +1345,25 @@ $("#dialog-content").addEventListener("click", (event) => {
   const accountMode = event.target.closest("[data-account-mode]");
   if (accountMode) {
     renderAccountDialog("sign-in", accountMode.dataset.accountMode);
+    return;
+  }
+
+  const demoGoogle = event.target.closest("[data-demo-google]");
+  if (demoGoogle) {
+    saveDemoAccount("bhanuteja@example.com", "Bhanuteja Subbareddy");
+    renderAccountDialog("profile");
+    showToast("Signed in to your Crave account.");
+    return;
+  }
+
+  const demoEmail = event.target.closest("[data-demo-email]");
+  if (demoEmail) {
+    const email = window.prompt("Enter your email to continue", "bhanuteja@example.com")?.trim();
+    if (email) {
+      saveDemoAccount(email, "Bhanuteja Subbareddy");
+      dialog.close();
+      showToast("Signed in to your Crave account.");
+    }
     return;
   }
 

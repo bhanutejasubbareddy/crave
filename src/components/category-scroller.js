@@ -13,7 +13,7 @@ export function renderCategories() {
 export function renderFlashCategories() {
   const countForCategory = (category) => category === "All items"
     ? flashProducts.length
-    : flashProducts.filter((product) => product.flashCategory === category).length;
+    : flashProducts.filter((product) => category.filters?.includes(product.flashCategory) || product.flashCategory === category.filter).length;
   $("#flash-category-list").innerHTML = flashCatalogCategories.map((category) => `
     <button class="flash-category-card ${state.flashStoreCategory === category.filter ? "selected" : ""}" type="button" data-flash-filter="${category.filter}" aria-pressed="${state.flashStoreCategory === category.filter}">
       <span aria-hidden="true">${category.icon}</span><strong>${category.label}</strong><small>${countForCategory(category.filter)} items</small>

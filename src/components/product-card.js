@@ -23,18 +23,17 @@ export function flashProductImageMarkup(product, imageClass, pictureClass = "") 
 export function renderFlashProductCard(product) {
   const key = `cravy-flash:${product.id}`;
   const quantity = state.flashCart[key] || 0;
-  const isWishlisted = state.wishlist.includes(product.id);
   return `
     <article class="flash-product-card">
       <div class="flash-product-art">
         ${flashProductImageMarkup(product, "flash-product-image", "flash-product-picture")}
         <span class="flash-discount-badge">${product.discount}</span>
-        <button class="flash-wishlist-button ${isWishlisted ? "active" : ""}" type="button" data-wishlist="${product.id}" aria-label="${isWishlisted ? "Remove" : "Add"} ${product.name} ${isWishlisted ? "from" : "to"} wishlist" aria-pressed="${isWishlisted}"><span aria-hidden="true">${isWishlisted ? "♥" : "♡"}</span></button>
       </div>
       <div class="flash-product-info">
         <span class="flash-product-category">${product.flashCategory === "Fruits" ? "Fresh Fruits" : product.flashCategory === "Vegetables" ? "Fresh Vegetables" : product.flashCategory}</span>
+        <span class="flash-delivery-badge">⏱ 18 MINS</span>
         <h3>${product.name}</h3>
-        <p class="flash-product-meta">${product.weight} <span aria-hidden="true">·</span> 10–15 mins</p>
+        <p class="flash-product-meta">${product.weight}</p>
         <div class="flash-product-bottom"><div><strong>${money(product.price)}</strong><del>${money(product.originalPrice)}</del></div>
           ${quantity
             ? `<div class="quantity-control"><button type="button" data-quantity="-1" data-key="${key}" aria-label="Remove one ${product.name}">−</button><span aria-live="polite">${quantity}</span><button type="button" data-quantity="1" data-key="${key}" aria-label="Add one ${product.name}">+</button></div>`
@@ -52,9 +51,9 @@ export function renderFlashShelves() {
     return `
       <section class="flash-shelf" id="${shelf.id}" aria-labelledby="${shelf.id}-title">
         <div class="flash-products-heading"><div><p class="section-kicker">${shelf.subtitle}</p><h2 id="${shelf.id}-title">${shelf.title}</h2></div>
-          <button type="button" class="flash-shelf-more" data-flash-shelf="${shelf.id}">Shop more <span aria-hidden="true">→</span></button>
+          <button type="button" class="flash-shelf-more" data-flash-shelf="${shelf.id}">See all <span aria-hidden="true">→</span></button>
         </div>
-        <div class="flash-product-grid">${products.map(renderFlashProductCard).join("")}</div>
+        <div class="flash-shelf-track"><div class="flash-product-grid">${products.map(renderFlashProductCard).join("")}</div><button class="flash-shelf-arrow" type="button" data-shelf-scroll="${shelf.id}" aria-label="Scroll ${shelf.title} right">›</button></div>
       </section>
     `;
   }).join("");
