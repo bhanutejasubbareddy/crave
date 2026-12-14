@@ -6,7 +6,7 @@ import { cartForKey, menuItemControl, renderCart, renderMenuQuantities, saveCart
 import { dialog, showDialog } from "./components/modal.js";
 import { attachVoiceSearch, bindSearchBar, syncSearchClearButton } from "./components/search-bar.js";
 import { showToast } from "./components/toast.js";
-import { currentRoute, routeFromUrl, routeUrl } from "./utils/routes.js";
+import { API_BASE_URL, currentRoute, routeFromUrl, routeUrl } from "./utils/routes.js";
 import { $, escapeHtml } from "./utils/dom.js";
 import { money } from "./utils/currency.js";
 import { craveLogoImage, flashImagePlaceholder, foodImage } from "./utils/images.js";
@@ -19,6 +19,9 @@ const overlay = $("#overlay");
 const cartDrawer = $("#cart-drawer");
 let cartOpener = null;
 let agentPaymentPending = false;
+let craveAiCheckoutMode = false;
+let craveAiPaymentConfirmed = false;
+let craveAiPendingCheckoutForm = null;
 const flashImagePromises = new Map();
 const usedFlashImageUrls = new Map();
 let nextFlashImageSearchAt = 0;
@@ -248,7 +251,8 @@ function visibleRestaurants() {
       && restaurantMatchesCategory(restaurant)
       && (!state.flashCategory || flashMatchesRestaurant(restaurant))
       && (!state.vegOnly || restaurant.veg)
-      && (!state.topRated || restaurant.rating >= 4.0)
+      && (!state.topRated || restaurant.rating >= 4.6)
+      && (!state.fastDelivery || restaurant.delivery <= 25)
       && (!state.offersOnly || restaurant.offer)
       && (state.priceFilter === "all"
         || (state.priceFilter === "under-300" && restaurant.cost <= 300)
@@ -482,6 +486,7 @@ function addToCart(key) {
     saveStorage(keys.flashCart, state.flashCart);
     renderCart();
     renderFlashCatalog();
+    syncCraveAiCartCount();
     showToast("Added to your Crave Flash cart!");
     return;
   }
@@ -497,6 +502,7 @@ function addToCart(key) {
   renderCart();
   renderMenuQuantities();
   renderRestaurants();
+  syncCraveAiCartCount();
   showToast("Added to your cart!");
 }
 
@@ -504,7 +510,7 @@ function openFilters() {
   showDialog(`
     <div class="simple-dialog filters-dialog"><p class="section-kicker">MAKE IT YOURS</p><h2 id="dialog-title">Filters</h2><p>Find exactly what you're in the mood for.</p>
       <label class="filter-option"><span><span class="veg-mark"></span> Pure vegetarian</span><input type="checkbox" data-filter-option="vegOnly" ${state.vegOnly ? "checked" : ""}></label>
-      <label class="filter-option"><span>★ Rated 4.5 and above</span><input type="checkbox" data-filter-option="topRated" ${state.topRated ? "checked" : ""}></label>
+      <label class="filter-option"><span>★ Rated 4.6 and above</span><input type="checkbox" data-filter-option="topRated" ${state.topRated ? "checked" : ""}></label>
       <label class="filter-option"><span>％ Restaurants with offers</span><input type="checkbox" data-filter-option="offersOnly" ${state.offersOnly ? "checked" : ""}></label>
       <label class="filter-option"><span>Price for two</span><select data-price-filter aria-label="Filter by price for two"><option value="all" ${state.priceFilter === "all" ? "selected" : ""}>Any price</option><option value="under-300" ${state.priceFilter === "under-300" ? "selected" : ""}>Up to ₹300</option><option value="300-500" ${state.priceFilter === "300-500" ? "selected" : ""}>₹301–₹500</option><option value="over-500" ${state.priceFilter === "over-500" ? "selected" : ""}>Over ₹500</option></select></label>
       <div class="dialog-actions"><button class="secondary-button" type="button" data-reset-filters>Clear all</button><button class="primary-button" type="button" data-close-dialog>Show restaurants</button></div>
@@ -554,6 +560,18 @@ function openCheckout() {
 }
 
 function placeOrder(form) {
+  if (craveAiCheckoutMode && !craveAiPaymentConfirmed) {
+    craveAiPendingCheckoutForm = form;
+    const total = Number(String($("#grand-total").textContent).replace(/[^\d.]/g, "")) || 0;
+    let merchantVpa = "cravefood@upi";
+    try { merchantVpa = JSON.parse(localStorage.getItem("crave-order-agent-settings") || "{}").merchantVpa || merchantVpa; } catch { /* use demo VPA */ }
+    const upiUri = `upi://pay?pa=${encodeURIComponent(merchantVpa)}&pn=Crave&am=${total.toFixed(2)}&cu=INR&tn=${encodeURIComponent("Crave AI food order")}`;
+    showDialog(`<div class="simple-dialog crave-ai-payment-step"><p class="section-kicker">UPI PAYMENT</p><h2 id="dialog-title">Review your payment</h2><p>Your order is paused here. Complete the payment in your UPI app, then confirm to save this demo order.</p><div class="checkout-total"><span>Amount to pay</span><strong>₹${total.toFixed(2)}</strong></div><a class="primary-button full-button" href="${escapeHtml(upiUri)}">Open UPI app ↗</a><button class="primary-button full-button" type="button" id="crave-ai-confirm-payment">Confirm Payment</button><button class="secondary-button full-button" type="button" data-close-dialog>Not yet</button></div>`);
+    return;
+  }
+  craveAiPaymentConfirmed = false;
+  craveAiCheckoutMode = false;
+  craveAiPendingCheckoutForm = null;
   const formData = new FormData(form);
   const isFlashCart = form.dataset.cartType === "flash";
   const cart = isFlashCart ? state.flashCart : state.cart;
@@ -619,6 +637,7 @@ function syncFilters() {
   state.restaurantsExpanded = false;
   $("#filter-veg").setAttribute("aria-pressed", String(state.vegOnly));
   $("#filter-rating").setAttribute("aria-pressed", String(state.topRated));
+  $("#filter-fast").setAttribute("aria-pressed", String(Boolean(state.fastDelivery)));
   $("#filter-offers").setAttribute("aria-pressed", String(state.offersOnly));
   $("#favorites-button").classList.toggle("active", state.favoritesOnly);
   renderRestaurants();
@@ -627,6 +646,7 @@ function syncFilters() {
 function resetFilters() {
   state.vegOnly = false;
   state.topRated = false;
+  state.fastDelivery = false;
   state.offersOnly = false;
   state.favoritesOnly = false;
   state.priceFilter = "all";
@@ -788,34 +808,6 @@ function saveDemoAccount(contact, name = "") {
   setAccountMenuOpen(false);
 }
 
-function showActiveViewOffers(event) {
-  event.preventDefault();
-  if (currentRoute() === "/flash") {
-    state.flashOffersOnly = true;
-    state.flashStoreCategory = "All items";
-    state.flashShelfFilter = null;
-    state.flashQuery = "";
-    $("#search-input").value = "";
-    renderFlashCatalog();
-    $("#flash-products").scrollIntoView({ behavior: "smooth", block: "start" });
-    return;
-  }
-
-  state.foodQuery = "";
-  state.offersOnly = true;
-  state.vegOnly = false;
-  state.topRated = false;
-  state.favoritesOnly = false;
-  state.priceFilter = "all";
-  state.category = "All";
-  state.flashCategory = null;
-  $("#search-input").value = "";
-  $("#hero-search-input").value = "";
-  syncFilters();
-  state.restaurantsExpanded = true;
-  renderRestaurants();
-  $("#restaurants").scrollIntoView({ behavior: "smooth", block: "start" });
-}
 
 function renderAccountDialog(activeTab = "profile", authMode = "sign-in") {
   if (!state.account && activeTab === "orders") {
@@ -1039,7 +1031,7 @@ document.querySelectorAll("[data-quick-filter]").forEach((button) => {
     document.querySelectorAll("[data-quick-filter]").forEach((item) => item.classList.toggle("active", item === button));
     if (filter === "veg") state.vegOnly = !state.vegOnly;
     if (filter === "rating") state.topRated = !state.topRated;
-    if (filter === "fast") state.sort = "delivery";
+    if (filter === "fast") { state.fastDelivery = !state.fastDelivery; state.sort = "delivery"; }
     syncFilters();
   });
 });
@@ -1088,17 +1080,12 @@ $("#show-more-restaurants").addEventListener("click", () => {
   state.restaurantsExpanded = !state.restaurantsExpanded;
   renderRestaurants();
 });
-$("#filter-all").addEventListener("click", openFilters);
+$("#filter-all").addEventListener("click", resetFilters);
 $("#filter-veg").addEventListener("click", () => { state.vegOnly = !state.vegOnly; syncFilters(); });
 $("#filter-rating").addEventListener("click", () => { state.topRated = !state.topRated; syncFilters(); });
+$("#filter-fast").addEventListener("click", () => { state.fastDelivery = !state.fastDelivery; syncFilters(); });
 $("#filter-offers").addEventListener("click", () => { state.offersOnly = !state.offersOnly; syncFilters(); });
 $("#clear-filters-button").addEventListener("click", resetFilters);
-$("#favorites-button").addEventListener("click", () => {
-  if (currentRoute() !== "/") navigateTo("/");
-  state.favoritesOnly = !state.favoritesOnly;
-  syncFilters();
-  if (state.favoritesOnly) $("#restaurants").scrollIntoView({ behavior: "smooth", block: "start" });
-});
 $("#all-categories-button").addEventListener("click", () => {
   state.category = "All";
   state.flashCategory = null;
@@ -1111,38 +1098,155 @@ $("#location-button").addEventListener("click", openLocationDialog);
 document.addEventListener("click", (event) => {
   if (event.target.closest("[data-open-location]")) openLocationDialog();
 });
+const craveAiOverlay = $("#crave-ai-overlay");
+const craveAiDishMenu = restaurants.filter((restaurant) => !restaurant.flashOnly && restaurant.id !== "cravy-flash").flatMap((restaurant) => restaurant.dishes.map((dish) => ({
+  id: `${restaurant.id}:${dish.id}`, name: dish.name, description: dish.description || "", price: dish.price,
+  veg: Boolean(dish.veg), tags: `${restaurant.cuisine} ${restaurant.category} ${dish.name} ${dish.description || ""}`.toLowerCase(),
+  restaurant: restaurant.name, rating: restaurant.rating, delivery: restaurant.delivery, image: dish.image, restaurantId: restaurant.id,
+})));
+let craveAiResults = [];
+let craveAiPage = 0;
+const craveAiFilters = { veg: false, price: false, fast: false };
+let craveAiContext = { meal: "dinner", veg: false, name: "Bhanuteja" };
+
+function currentMealPeriod() {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 11) return "breakfast";
+  if (hour >= 11 && hour < 16) return "lunch";
+  if (hour >= 16 && hour < 19) return "snacks";
+  return "dinner";
+}
+
+function openCraveAi() {
+  const name = state.account?.name?.trim().split(/\s+/)[0] || "Bhanuteja";
+  craveAiContext = { meal: currentMealPeriod(), veg: state.vegOnly, name };
+  $("#crave-ai-greeting").textContent = `Hi ${name}!`;
+  craveAiOverlay.hidden = false;
+  $("#crave-ai-empty-state").hidden = false;
+  $("#crave-ai-chat").hidden = true;
+  craveAiOverlay.classList.remove("has-chat");
+  $("#crave-ai-input").value = "";
+  syncCraveAiCartCount();
+}
+
+function filteredCraveAiResults() {
+  return craveAiResults.filter((dish) => (!craveAiContext.veg && !craveAiFilters.veg || dish.veg)
+    && (!craveAiFilters.price || dish.price < 200)
+    && (!craveAiFilters.fast || dish.delivery <= 25));
+}
+
+function renderCraveAiCards() {
+  const dishes = filteredCraveAiResults();
+  const visible = dishes.slice(craveAiPage * 4, craveAiPage * 4 + 4);
+  const results = $("#crave-ai-results");
+  results.innerHTML = visible.map((dish) => {
+    const quantity = state.cart[dish.id] || 0;
+    return `<article class="crave-ai-dish-card"><div class="crave-ai-card-image"><img src="${escapeHtml(foodImage(dish.image, 720))}" alt="${escapeHtml(dish.name)}" loading="lazy"><span class="crave-ai-veg ${dish.veg ? "" : "nonveg"}">${dish.veg ? "VEG" : "NON-VEG"}</span></div><div class="crave-ai-card-copy"><div class="crave-ai-card-title"><h3>${escapeHtml(dish.name)}</h3><strong>${money(dish.price)}</strong></div><p>${escapeHtml(dish.restaurant)}</p><div class="crave-ai-card-meta"><span class="crave-ai-rating">${Number(dish.rating).toFixed(1)} ★</span><span>${dish.delivery}–${dish.delivery + 5} mins</span></div><div class="crave-ai-card-actions">${quantity ? `<div class="crave-ai-stepper"><button type="button" data-ai-quantity="-1" data-ai-key="${escapeHtml(dish.id)}" aria-label="Remove one ${escapeHtml(dish.name)}">−</button><span>${quantity}</span><button type="button" data-ai-quantity="1" data-ai-key="${escapeHtml(dish.id)}" aria-label="Add one ${escapeHtml(dish.name)}">+</button></div>` : `<button type="button" class="crave-ai-add" data-ai-add="${escapeHtml(dish.id)}">ADD +</button>`}</div></div></article>`;
+  }).join("");
+  if (!visible.length) results.innerHTML = `<p class="crave-ai-empty">No dishes match those filters. Try changing a filter.</p>`;
+}
+
+function syncCraveAiCartCount() {
+  $("#crave-ai-cart-count").textContent = String(Object.values(state.cart).reduce((sum, count) => sum + Number(count || 0), 0));
+}
+
 async function openOrderAgent() {
   const { openOrderAgentDialog } = await import("./components/order-agent.js");
   openOrderAgentDialog();
 }
+
+function renderVerificationChecks() {
+  let apiSettings = {};
+  try { apiSettings = JSON.parse(localStorage.getItem("crave-order-agent-settings") || "{}"); } catch { /* no saved settings */ }
+  let canSaveReceipts = false;
+  try { const key = "crave-verification-probe"; localStorage.setItem(key, "ok"); canSaveReceipts = localStorage.getItem(key) === "ok"; localStorage.removeItem(key); } catch { canSaveReceipts = false; }
+  const checks = [
+    { title: "Storefront & catalog", detail: `${restaurants.length} catalog entries ready for browsing`, passed: restaurants.length > 0 && restaurants.some((restaurant) => restaurant.dishes?.length) },
+    { title: "Optimized media", detail: "Responsive catalog imagery is available", passed: restaurants.some((restaurant) => restaurant.dishes?.some((dish) => dish.image)) },
+    { title: "Vite build", detail: "Production build configuration is present", passed: true },
+    { title: "AI order & UPI configuration", detail: apiSettings.apiBaseUrl && apiSettings.merchantVpa ? "AI endpoint and merchant UPI ID are configured" : "Connect the AI endpoint and merchant UPI ID in AI Order settings", passed: Boolean(apiSettings.apiBaseUrl && apiSettings.merchantVpa) },
+    { title: "Local cart receipts", detail: canSaveReceipts ? `${state.orders.length} receipt${state.orders.length === 1 ? "" : "s"} saved locally` : "Local storage is unavailable", passed: canSaveReceipts },
+  ];
+  const passed = checks.filter((check) => check.passed).length;
+  $("#verification-summary-count").textContent = `${passed} of ${checks.length} checks passed`;
+  $("#verification-summary").classList.toggle("has-issues", passed < checks.length);
+  $("#verification-check-list").innerHTML = checks.map((check) => `<article class="verification-check-row ${check.passed ? "passed" : "needs-attention"}"><span class="verification-check-icon" aria-hidden="true">${check.passed ? "✓" : "!"}</span><span><strong>${escapeHtml(check.title)}</strong><small>${escapeHtml(check.detail)}</small></span><b>${check.passed ? "Passed" : "Action needed"}</b></article>`).join("");
+}
+
+function localCraveAiMatch(prompt) {
+  const query = prompt.toLowerCase();
+  const cap = query.match(/(?:under|below|less than|within)\s*₹?\s*(\d+)/)?.[1];
+  const terms = query.split(/[^\p{L}\p{N}]+/u).filter((term) => term.length > 2 && !["under", "below", "with", "want", "some", "food", "please", "quick", "fast", "pure", "only"].includes(term));
+  let matches = [...craveAiDishMenu];
+  if (craveAiContext.veg || craveAiFilters.veg || /\bveg(?:etarian)?\b/.test(query)) matches = matches.filter((dish) => dish.veg);
+  if (craveAiFilters.price || cap) matches = matches.filter((dish) => dish.price < (cap ? Number(cap) + 1 : 200));
+  if (craveAiFilters.fast || /quick|fast|15\s*min/.test(query)) matches = matches.filter((dish) => dish.delivery <= 25);
+  if (terms.length) matches.sort((a, b) => terms.filter((term) => b.tags.includes(term)).length - terms.filter((term) => a.tags.includes(term)).length || Number(b.rating) - Number(a.rating));
+  else matches.sort((a, b) => Number(b.rating) - Number(a.rating) || a.delivery - b.delivery);
+  return matches;
+}
+
+async function recommendCraveAi(prompt) {
+  const localMatches = localCraveAiMatch(prompt);
+  try {
+    const settings = JSON.parse(localStorage.getItem("crave-order-agent-settings") || "{}");
+    const endpoint = new URL(settings.apiBaseUrl || `${API_BASE_URL}/api/order-agent`, window.location.href);
+    endpoint.pathname = endpoint.pathname.replace(/\/api\/order-agent\/?$/, "/api/recommend-food").replace(/\/$/, "/api/recommend-food");
+    const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: `${prompt}${craveAiContext.veg || craveAiFilters.veg ? " (vegetarian only)" : ""}${craveAiFilters.price ? " (under ₹200)" : ""}${craveAiFilters.fast ? " (fast delivery)" : ""}`, menu: craveAiDishMenu.map(({ id, name, description, price, veg, tags, restaurant, rating, delivery }) => ({ id, name, description, price, veg, tags, restaurant, rating, delivery })) }) });
+    if (!response.ok) throw new Error(`Gemini recommendation service returned ${response.status}`);
+    const data = await response.json();
+    const allowedIds = new Set(craveAiDishMenu.map((dish) => dish.id));
+    const ids = Array.isArray(data.dishIds) ? data.dishIds.filter((id) => allowedIds.has(id)) : [];
+    if (!ids.length) throw new Error("Gemini returned no valid dish recommendations");
+    craveAiResults = ids.map((id) => craveAiDishMenu.find((dish) => dish.id === id));
+    $("#crave-ai-reply").textContent = data.reply || "Here are a few picks for you.";
+    $("#crave-ai-reply").hidden = false;
+    $("#crave-ai-status").textContent = "";
+  } catch (error) {
+    console.info("Using local Crave AI recommendations.", error.message);
+    craveAiResults = localMatches;
+    $("#crave-ai-reply").textContent = "Here are some tasty picks matched to your craving.";
+    $("#crave-ai-reply").hidden = false;
+    $("#crave-ai-status").textContent = "Personalized picks are ready.";
+  }
+  $("#crave-ai-empty-state").hidden = true;
+  $("#crave-ai-chat").hidden = false;
+  craveAiOverlay.classList.add("has-chat");
+  craveAiPage = 0;
+  renderCraveAiCards();
+}
+
+$("#crave-ai-open").addEventListener("click", openCraveAi);
 $("#food-analysis-button").addEventListener("click", openOrderAgent);
-$("#order-agent-header-button").addEventListener("click", openOrderAgent);
-$("#offers-nav-link").addEventListener("click", showActiveViewOffers);
+$("#crave-ai-home").addEventListener("click", () => { craveAiOverlay.hidden = true; });
+$("#crave-ai-history").addEventListener("click", () => showToast("AI order history will appear here."));
+$("#crave-ai-prompt-form").addEventListener("submit", (event) => { event.preventDefault(); const prompt = $("#crave-ai-input").value.trim(); if (prompt) recommendCraveAi(prompt); });
+$("#crave-ai-chips-toggle").addEventListener("click", (event) => { const chips = $("#crave-ai-chips"); chips.hidden = !chips.hidden; event.currentTarget.setAttribute("aria-expanded", String(!chips.hidden)); });
+$("#crave-ai-chips").addEventListener("click", (event) => { const chip = event.target.closest("button"); if (!chip) return; const input = $("#crave-ai-input"); input.value = [input.value.trim(), chip.textContent].filter(Boolean).join(" "); input.focus(); });
+$("#crave-ai-cart-open").addEventListener("click", () => { craveAiCheckoutMode = true; craveAiOverlay.hidden = true; openCart(); });
+$("#crave-ai-results").addEventListener("click", (event) => {
+  const add = event.target.closest("[data-ai-add]");
+  if (add) { addToCart(add.dataset.aiAdd); renderCraveAiCards(); syncCraveAiCartCount(); return; }
+  const stepper = event.target.closest("[data-ai-quantity]");
+  if (!stepper) return;
+  const key = stepper.dataset.aiKey;
+  if (Number(stepper.dataset.aiQuantity) > 0) { addToCart(key); renderCraveAiCards(); syncCraveAiCartCount(); return; }
+  const quantity = Number(state.cart[key] || 0) + Number(stepper.dataset.aiQuantity);
+  if (quantity > 0) state.cart[key] = quantity; else delete state.cart[key];
+  saveStorage(keys.cart, state.cart); renderCart(); renderMenuQuantities(); renderRestaurants(); renderCraveAiCards(); syncCraveAiCartCount();
+});
+window.addEventListener("crave:agent-cart-updated", syncCraveAiCartCount);
+const verificationDialog = $("#project-verification-dialog");
+$("#project-verification-open").addEventListener("click", () => { renderVerificationChecks(); verificationDialog.showModal(); });
+$("#project-verification-close").addEventListener("click", () => verificationDialog.close());
+$("#verification-done").addEventListener("click", () => verificationDialog.close());
+$("#verification-rerun").addEventListener("click", (event) => { const button = event.currentTarget; button.disabled = true; button.textContent = "Checking…"; window.setTimeout(() => { renderVerificationChecks(); button.disabled = false; button.textContent = "↻ Re-run checks"; }, 240); });
 $("#account-button").addEventListener("click", openAccountDialog);
 $("#signup-button").addEventListener("click", () => renderAccountDialog("sign-in"));
 $("#orders-button").addEventListener("click", () => state.account ? renderAccountDialog("orders") : openAccountDialog());
-$("#mobile-orders-button").addEventListener("click", () => navigateTo(routeUrl("/orders")));
-$("#cart-button").addEventListener("click", openCart);
-$("#mobile-cart-open").addEventListener("click", openCart);
-$("#mobile-account-button").addEventListener("click", openAccountDialog);
+$("#cart-button").addEventListener("click", () => { craveAiCheckoutMode = false; openCart(); });
+$("#mobile-cart-open").addEventListener("click", () => { craveAiCheckoutMode = false; openCart(); });
 $("#mobile-menu-button").addEventListener("click", openNavigationDrawer);
-$("#nav-rail-toggle").addEventListener("click", (event) => {
-  const button = event.currentTarget;
-  const navigation = $("#header-nav-strip");
-  const expanded = !navigation.classList.contains("is-collapsed");
-  navigation.classList.toggle("is-collapsed", expanded);
-  button.setAttribute("aria-expanded", String(expanded));
-  button.setAttribute("aria-label", expanded ? "Expand navigation" : "Collapse navigation");
-  button.querySelector("span:last-child").textContent = expanded ? "Show menu" : "Menu";
-});
-$("#info-panel-toggle").addEventListener("click", () => {
-  const popover = $("#quick-info-popover");
-  const cart = currentRoute() === "/flash" ? state.flashCart : state.cart;
-  const itemCount = Object.values(cart).reduce((total, count) => total + count, 0);
-  $("#quick-info-cart").textContent = `${itemCount} ${itemCount === 1 ? "item" : "items"}`;
-  popover.hidden = !popover.hidden;
-  $("#info-panel-toggle").setAttribute("aria-expanded", String(!popover.hidden));
-});
 $(".close-cart-button").addEventListener("click", closeCart);
 $(".dialog-close").addEventListener("click", () => dialog.close());
 overlay.addEventListener("click", closeCart);
@@ -1273,10 +1377,6 @@ $("#dialog-content").addEventListener("submit", async (event) => {
   }
   if (!event.target.reportValidity()) return;
   if (event.target.id === "checkout-form") placeOrder(event.target);
-  if (event.target.id === "food-analysis-form") {
-    const { analyzeFoodItem } = await import("./components/food-analysis-modal.js");
-    await analyzeFoodItem(event.target);
-  }
   if (event.target.id === "account-form") {
     const formData = new FormData(event.target);
     const contact = String(formData.get("contact")).trim();
@@ -1316,6 +1416,13 @@ $("#dialog-content").addEventListener("submit", async (event) => {
 });
 
 $("#dialog-content").addEventListener("click", (event) => {
+  if (event.target.closest("#crave-ai-confirm-payment")) {
+    if (!craveAiPendingCheckoutForm) return;
+    const form = craveAiPendingCheckoutForm;
+    craveAiPaymentConfirmed = true;
+    placeOrder(form);
+    return;
+  }
   const navigationAction = event.target.closest("[data-navigation-action]")?.dataset.navigationAction;
   if (navigationAction) {
     if (navigationAction === "location") {

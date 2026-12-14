@@ -3,26 +3,28 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#F28C28">
+    <meta name="theme-color" content="#510738">
     <meta name="description" content="Order your favorite meals and fresh essentials with Crave.">
     <title>Crave - Food delivery, made delightful</title>
     <meta name="crave-api-base-url" content="">
     <script>document.documentElement.dataset.appBasePath = location.pathname === "/crave" || location.pathname.startsWith("/crave/") ? "/crave/" : "/";</script>
     <link rel="icon" href="assets/crave-logo.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Libre+Bodoni:wght@500;600;700&family=Outfit:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./style.css">
     <script type="module" src="./src/main.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to main content</a>
     <header class="site-header">
-      <a class="brand" id="brand-logo" href="./" aria-label="Crave home"><img class="brand-logo-image" src="assets/crave-logo.svg" alt="Crave. Crave it. Get it." width="144" height="38" decoding="async"></a>
+      <a class="brand brand-wordmark" id="brand-logo" href="./" aria-label="Crave home">crave</a>
       <button class="delivery-location" id="location-button" type="button" aria-label="Change delivery location">
         <span class="location-pin" aria-hidden="true">⌖</span>
         <span class="location-copy"><strong>Delivering to</strong><span id="current-location" data-current-location>Moinabad, Hyderabad</span></span>
         <span class="location-chevron" aria-hidden="true">⌄</span>
       </button>
       <nav class="header-actions" aria-label="Account and shopping actions">
-        <button class="nav-button favorites-nav" id="favorites-button" type="button"><span aria-hidden="true">♡</span><span>Favorites</span></button>
         <div class="account-control" id="account-control" hidden>
           <button class="nav-button account-button" id="account-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="app-dialog">
             <span class="avatar" aria-hidden="true"><span class="account-initial">B</span></span>
@@ -31,20 +33,8 @@
         </div>
         <button class="nav-button signup-header-button" id="signup-button" type="button">Log in</button>
         <a class="nav-button flash-header-button" id="flash-button" data-nav-groceries href="?view=flash"><span aria-hidden="true">⚡</span><span class="flash-header-label">Crave Flash</span></a>
-        <button class="nav-button order-agent-button" id="order-agent-header-button" type="button" aria-label="Open AI ordering agent"><span aria-hidden="true">✦</span><span>AI Order</span></button>
         <button class="cart-button" id="cart-button" type="button" aria-label="Open your cart" aria-controls="cart-drawer" aria-expanded="false"><span aria-hidden="true">▱</span><span>My Cart</span><strong id="cart-total">₹0</strong><b id="cart-count" aria-live="polite" aria-atomic="true">0</b></button>
-        <nav class="header-nav-strip" id="header-nav-strip" aria-label="Crave navigation">
-          <a href="#restaurants" id="offers-nav-link"><span aria-hidden="true">％</span><span>Offers</span></a>
-          <button id="orders-button" type="button"><span aria-hidden="true">▤</span><span>My Orders</span></button>
-          <button id="info-panel-toggle" type="button" aria-controls="quick-info-popover" aria-expanded="false"><span aria-hidden="true">▣</span><span>Quick info</span></button>
-          <button class="nav-rail-toggle" id="nav-rail-toggle" type="button" aria-label="Collapse navigation" aria-expanded="true"><span aria-hidden="true">☰</span><span>Menu</span></button>
-          <div class="quick-info-popover" id="quick-info-popover" hidden>
-            <strong>Quick info</strong>
-            <span>Delivering to <b data-current-location>Moinabad, Hyderabad</b></span>
-            <span>Estimated delivery <b>10–30 mins</b></span>
-            <span>Cart <b id="quick-info-cart">0 items</b></span>
-          </div>
-        </nav>
+        <button class="header-orders-link" id="orders-button" type="button"><span aria-hidden="true">▤</span><span>Orders</span></button>
         <button class="mobile-menu-button" id="mobile-menu-button" type="button" aria-label="Open menu" aria-haspopup="dialog" aria-controls="app-dialog" aria-expanded="false"><span aria-hidden="true">☰</span></button>
       </nav>
       <div class="header-search-group">
@@ -63,23 +53,23 @@
     <main id="main-content">
       <section class="hero page-width" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <div class="eyebrow"><span class="eyebrow-dot"></span> GOOD FOOD, GOOD MOOD</div>
-          <h1 id="hero-title">Delicious Food<br><em>Delivered Fast.</em></h1>
-          <p>Discover delicious food from restaurants near you, made with love and brought right to your door.</p>
+          <div class="eyebrow"><span class="eyebrow-dot"></span> FREE DELIVERY OVER ₹499 · MOINABAD</div>
+          <h1 id="hero-title">Delicious food,<br><em>delivered fast.</em></h1>
+          <p>Discover Hyderabadi biryani, wood-fired pizza, and 18-minute neighbourhood groceries from kitchens and stores near you.</p>
           <div class="hero-search-row">
             <div class="hero-search">
               <span aria-hidden="true">⌕</span>
               <input id="hero-search-input" type="search" placeholder="What are you craving today?" autocomplete="off" aria-label="Search food and restaurants">
               <button type="button" id="hero-search-button">Order Now <span aria-hidden="true">→</span></button>
             </div>
-            <button type="button" class="food-analysis-link" id="food-analysis-button" aria-label="Describe an order for Crave's AI ordering agent">One-prompt order <span aria-hidden="true">✦</span></button>
+            <button type="button" class="hero-ai-link" id="food-analysis-button" aria-label="Describe your craving to Crave AI"><span aria-hidden="true">✦</span> Try one-prompt AI order in English or Telugu</button>
           </div>
           <div class="hero-note"><span aria-hidden="true">✦</span> Free delivery on orders over ₹499</div>
         </div>
         <div class="hero-art" aria-label="A table filled with delicious food">
           <div class="hero-image"></div>
           <div class="hero-sticker sticker-rating"><span aria-hidden="true">★</span><span><strong>4.9</strong><small>Food lovers' pick</small></span></div>
-          <div class="hero-sticker sticker-delivery"><span class="delivery-icon">↗</span><span><strong>30 min</strong><small>At your doorstep</small></span></div>
+          <div class="hero-sticker sticker-delivery"><span class="delivery-icon">↗</span><span><strong>18–30 min</strong><small>At your doorstep</small></span></div>
           <span class="hero-sparkle sparkle-one" aria-hidden="true">✳</span><span class="hero-sparkle sparkle-two" aria-hidden="true">✦</span>
         </div>
       </section>
@@ -89,13 +79,13 @@
           <div class="food-filter-pills" role="group" aria-label="Quick food filters">
           <button class="food-filter-pill" type="button" data-quick-filter="all" aria-expanded="false">☷ <span>Filters</span></button>
           <button class="food-filter-pill" type="button" data-quick-filter="veg">◉ <span>Pure Veg</span></button>
-          <button class="food-filter-pill" type="button" data-quick-filter="rating">★ <span>Rating 4.0+</span></button>
-          <button class="food-filter-pill" type="button" data-quick-filter="fast">⚡ <span>Fast Delivery</span></button>
+          <button class="food-filter-pill" type="button" data-quick-filter="rating">★ <span>Rating 4.6+</span></button>
+          <button class="food-filter-pill" type="button" data-quick-filter="fast">⚡ <span>Under 25 min</span></button>
           <button class="food-filter-pill" type="button" data-quick-filter="cuisines" aria-expanded="false"><span>Cuisines</span>⌄</button>
           </div>
           <div class="quick-filter-popover" id="quick-filter-popover" hidden>
             <strong>Sort &amp; filter</strong>
-            <button type="button" data-quick-sort="rating">Rating 4.0+</button>
+            <button type="button" data-quick-sort="rating">Rating 4.6+</button>
             <button type="button" data-quick-sort="delivery">Delivery Time</button>
             <button type="button" data-quick-sort="cost">Cost: low to high</button>
           </div>
@@ -113,16 +103,16 @@
         <div class="top-brands-carousel">
           <button class="brand-carousel-arrow brand-carousel-prev" type="button" data-brand-scroll="left" aria-label="Scroll brands left">‹</button>
           <div class="top-brands-list" id="top-brands-list" aria-label="Top food brands">
-            <a class="top-brand-card" href="#restaurants" data-brand-restaurant="saffron-table"><span class="top-brand-logo brand-circle brand-pista"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Ccircle cx='60' cy='60' r='60' fill='%23fff'/%3E%3Ccircle cx='60' cy='42' r='21' fill='%2339744f' stroke='%23c59a3d' stroke-width='3'/%3E%3Ctext x='60' y='96' text-anchor='middle' fill='%2339744f' font-family='Georgia' font-size='10' font-weight='700'%3EPISTA HOUSE CAFE%3C/text%3E%3C/svg%3E" alt="" onload="this.nextElementSibling.style.display='none'" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="brand-fallback-badge">PH</span></span><strong>Pista House Cafe</strong><small>20–25 min</small></a>
-            <a class="top-brand-card" href="#restaurants" data-brand-restaurant="sweet-crumbs"><span class="top-brand-logo brand-circle brand-pista"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Ccircle cx='60' cy='60' r='60' fill='%23fff'/%3E%3Cpath d='M39 42l7-12 8 7 6-12 6 12 8-7 7 12-6 8v15H45V50z' fill='%237a2635' stroke='%23c59a3d' stroke-width='3'/%3E%3Ctext x='60' y='96' text-anchor='middle' fill='%237a2635' font-family='Georgia' font-size='9' font-weight='700'%3EPISTA HOUSE BAKERY%3C/text%3E%3C/svg%3E" alt="" onload="this.nextElementSibling.style.display='none'" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="brand-fallback-badge">PHB</span></span><strong>Pista House Bakery</strong><small>20–25 min</small></a>
-            <a class="top-brand-card" href="#restaurants" data-brand-restaurant="saffron-table"><span class="top-brand-logo brand-circle brand-shah"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Ccircle cx='60' cy='60' r='60' fill='%2315533f'/%3E%3Cpath d='M39 65V47h7v18h8V42h7v23h8V47h7v18h6v7H34v-7zM43 42l17-17 17 17H67v-8H53v8z' fill='%23d4ad55'/%3E%3Ctext x='60' y='94' text-anchor='middle' fill='%23f2d77d' font-family='Georgia' font-size='9' font-weight='700'%3ESHAH GHOUSE%3C/text%3E%3C/svg%3E" alt="" onload="this.nextElementSibling.style.display='none'" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="brand-fallback-badge">SG</span></span><strong>Shah Ghouse Hotel &amp; Restaurant</strong><small>20–25 min</small></a>
-            <a class="top-brand-card" href="#restaurants" data-brand-restaurant="little-italy"><span class="top-brand-logo brand-circle brand-dominos"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Ccircle cx='60' cy='60' r='60' fill='%23d71920'/%3E%3Cg transform='rotate(-28 60 47)'%3E%3Crect x='43' y='22' width='34' height='48' rx='3' fill='%231477bd'/%3E%3Cpath d='M60 22h17v48H60z' fill='%23d71920'/%3E%3Ccircle cx='53' cy='35' r='4' fill='%23fff'/%3E%3Ccircle cx='67' cy='57' r='4' fill='%23fff'/%3E%3C/g%3E%3Ctext x='60' y='96' text-anchor='middle' fill='%23fff' font-family='Arial' font-size='10' font-weight='700'%3EDOMINO'S%3C/text%3E%3C/svg%3E" alt="" onload="this.nextElementSibling.style.display='none'" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="brand-fallback-badge">DP</span></span><strong>Domino's Pizza</strong><small>25–30 min</small></a>
-            <a class="top-brand-card" href="#restaurants" data-brand-restaurant="masala-mela"><span class="top-brand-logo brand-circle brand-imperial"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Ccircle cx='60' cy='60' r='60' fill='%23641f2d'/%3E%3Ccircle cx='60' cy='48' r='25' fill='none' stroke='%23d4ad55' stroke-width='3'/%3E%3Cpath d='M60 26l5 14 15 1-12 9 4 15-12-8-12 8 4-15-12-9 15-1z' fill='%23d4ad55'/%3E%3Ctext x='60' y='94' text-anchor='middle' fill='%23f2d77d' font-family='Georgia' font-size='11' font-weight='700'%3EIMPERIAL%3C/text%3E%3C/svg%3E" alt="" onload="this.nextElementSibling.style.display='none'" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="brand-fallback-badge">IM</span></span><strong>Imperial Multi-Cuisine Restaurant</strong><small>30–35 min</small></a>
-            <a class="top-brand-card" href="#restaurants" data-brand-restaurant="scoop-station"><span class="top-brand-logo brand-circle brand-cream"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Ccircle cx='60' cy='60' r='60' fill='%23702b43'/%3E%3Cpath d='M45 54l15 39 15-39z' fill='%23d9a15b'/%3E%3Ccircle cx='51' cy='46' r='13' fill='%23f4d4d8'/%3E%3Ccircle cx='69' cy='46' r='13' fill='%23f2bd75'/%3E%3Ccircle cx='60' cy='36' r='13' fill='%23fff1d2'/%3E%3Ctext x='60' y='104' text-anchor='middle' fill='%23fff' font-family='Arial' font-size='8' font-weight='700'%3ECREAM STONE%3C/text%3E%3C/svg%3E" alt="" onload="this.nextElementSibling.style.display='none'" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="brand-fallback-badge">CS</span></span><strong>Cream Stone Ice Cream</strong><small>20–25 min</small></a>
-            <a class="top-brand-card" href="#restaurants" data-brand-restaurant="burger-barn"><span class="top-brand-logo brand-mcdonalds"><svg viewBox="0 0 120 120" role="img" aria-label="McDonald's logo"><circle cx="60" cy="60" r="60" fill="#ffbc0d"/><path d="M32 75c4-31 12-46 22-46 7 0 10 10 13 27 3-17 6-27 13-27 10 0 18 15 22 46h-9c-3-22-7-35-12-35-5 0-7 15-9 35H48c-2-20-4-35-9-35-5 0-9 13-12 35z" fill="#c8102e"/><text x="60" y="96" text-anchor="middle" fill="#c8102e" font-family="Arial,sans-serif" font-size="8" font-weight="700">McDonald's</text></svg></span><strong>McDonald's</strong><small>30–35 min</small></a>
-            <a class="top-brand-card" href="#restaurants" data-brand-restaurant="burger-barn"><span class="top-brand-logo brand-burger"><svg viewBox="0 0 120 120" role="img" aria-label="Burger King logo"><circle cx="60" cy="60" r="60" fill="#f28c28"/><circle cx="60" cy="55" r="27" fill="#f5c44f" stroke="#0067a5" stroke-width="4"/><path d="M36 49h48M40 61h40" stroke="#d71920" stroke-width="7"/><text x="60" y="91" text-anchor="middle" fill="#0067a5" font-family="Arial,sans-serif" font-size="9" font-weight="700">BURGER KING</text></svg></span><strong>Burger King</strong><small>30–35 min</small></a>
-            <a class="top-brand-card" href="#restaurants" data-brand-restaurant="saffron-table"><span class="top-brand-logo brand-paradise"><svg viewBox="0 0 120 120" role="img" aria-label="Paradise Biryani logo"><circle cx="60" cy="60" r="60" fill="#5c161d"/><path d="M38 65h44M43 65V48h34v17M48 48c2-11 22-11 24 0M54 48v-8h12v8" fill="none" stroke="#e6c36a" stroke-width="4"/><text x="60" y="88" text-anchor="middle" fill="#fff" font-family="Georgia,serif" font-size="10" font-weight="700">PARADISE</text><text x="60" y="101" text-anchor="middle" fill="#e6c36a" font-family="Arial,sans-serif" font-size="6" letter-spacing="1">BIRYANI</text></svg></span><strong>Paradise Biryani - A Legend Since 1953</strong><small>25–30 min</small></a>
-            <a class="top-brand-card" href="#restaurants" data-brand-restaurant="masala-mela"><span class="top-brand-logo brand-lucky"><svg viewBox="0 0 120 120" role="img" aria-label="Lucky Restaurant logo"><circle cx="60" cy="60" r="60" fill="#2b1114"/><circle cx="60" cy="48" r="23" fill="none" stroke="#d9a15b" stroke-width="3"/><path d="M48 48h24M60 36v24" stroke="#d9a15b" stroke-width="5"/><text x="60" y="88" text-anchor="middle" fill="#fff" font-family="Georgia,serif" font-size="11" font-weight="700">LUCKY</text><text x="60" y="101" text-anchor="middle" fill="#d9a15b" font-family="Arial,sans-serif" font-size="6" letter-spacing="1">RESTAURANT</text></svg></span><strong>Lucky Restaurant</strong><small>30–35 min</small></a>
+            <a class="top-brand-card" href="#restaurants" data-brand-restaurant="saffron-table"><span class="top-brand-logo brand-circle"><img src="https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&amp;fit=crop&amp;w=480&amp;q=90" alt="Irani chai and Osmania biscuits" onerror="this.style.display='none'"></span><strong>Pista House Cafe</strong><small>20–25 min</small></a>
+            <a class="top-brand-card" href="#restaurants" data-brand-restaurant="sweet-crumbs"><span class="top-brand-logo brand-circle"><img src="https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&amp;fit=crop&amp;w=480&amp;q=90" alt="Fresh bakery pastries" onerror="this.style.display='none'"></span><strong>Pista House Bakery</strong><small>20–25 min</small></a>
+            <a class="top-brand-card" href="#restaurants" data-brand-restaurant="saffron-table"><span class="top-brand-logo brand-circle"><img src="https://images.unsplash.com/photo-1563379091339-03246963d96c?auto=format&amp;fit=crop&amp;w=480&amp;q=90" alt="Hyderabadi chicken biryani" onerror="this.style.display='none'"></span><strong>Shah Ghouse Hotel &amp; Restaurant</strong><small>20–25 min</small></a>
+            <a class="top-brand-card" href="#restaurants" data-brand-restaurant="little-italy"><span class="top-brand-logo brand-circle"><img src="https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&amp;fit=crop&amp;w=480&amp;q=90" alt="Loaded cheese pizza" onerror="this.style.display='none'"></span><strong>Domino's Pizza</strong><small>25–30 min</small></a>
+            <a class="top-brand-card" href="#restaurants" data-brand-restaurant="masala-mela"><span class="top-brand-logo brand-circle"><img src="https://images.unsplash.com/photo-1601050690117-94f5f6fa8bd7?auto=format&amp;fit=crop&amp;w=480&amp;q=90" alt="Tandoori platter with naan" onerror="this.style.display='none'"></span><strong>Imperial Multi-Cuisine Restaurant</strong><small>30–35 min</small></a>
+            <a class="top-brand-card" href="#restaurants" data-brand-restaurant="scoop-station"><span class="top-brand-logo brand-circle"><img src="https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&amp;fit=crop&amp;w=480&amp;q=90" alt="Gourmet ice cream sundae" onerror="this.style.display='none'"></span><strong>Cream Stone Ice Cream</strong><small>20–25 min</small></a>
+            <a class="top-brand-card" href="#restaurants" data-brand-restaurant="burger-barn"><span class="top-brand-logo brand-circle"><img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&amp;fit=crop&amp;w=480&amp;q=90" alt="Classic burger and fries" onerror="this.style.display='none'"></span><strong>McDonald's</strong><small>30–35 min</small></a>
+            <a class="top-brand-card" href="#restaurants" data-brand-restaurant="burger-barn"><span class="top-brand-logo brand-circle"><img src="https://images.unsplash.com/photo-1561758033-d89a9ad46330?auto=format&amp;fit=crop&amp;w=480&amp;q=90" alt="Gourmet burger" onerror="this.style.display='none'"></span><strong>Burger King</strong><small>30–35 min</small></a>
+            <a class="top-brand-card" href="#restaurants" data-brand-restaurant="saffron-table"><span class="top-brand-logo brand-circle"><img src="https://images.unsplash.com/photo-1631515242808-497c3fbd3972?auto=format&amp;fit=crop&amp;w=480&amp;q=90" alt="Biryani platter" onerror="this.style.display='none'"></span><strong>Paradise Biryani - A Legend Since 1953</strong><small>25–30 min</small></a>
+            <a class="top-brand-card" href="#restaurants" data-brand-restaurant="masala-mela"><span class="top-brand-logo brand-circle"><img src="https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&amp;fit=crop&amp;w=480&amp;q=90" alt="Indian restaurant meal" onerror="this.style.display='none'"></span><strong>Lucky Restaurant</strong><small>30–35 min</small></a>
           </div>
           <button class="brand-carousel-arrow brand-carousel-next" type="button" data-brand-scroll="right" aria-label="Scroll brands right">›</button>
         </div>
@@ -130,11 +120,11 @@
 
       <section class="home-services page-width" aria-label="Crave delivery services">
         <article class="home-service-card home-food-service">
-          <div class="home-service-copy"><p>FOOD DELIVERY</p><h2>Delicious Food Delivered Fast.</h2><span>Discover delicious food from restaurants near you.</span><a class="promo-cta" href="./#restaurants">Order Now <span aria-hidden="true">→</span></a></div>
+          <div class="home-service-copy"><p>FOOD DELIVERY</p><h2>Hot meals from 40+ local kitchens</h2><span>Biryani, dosas, bowls, and late-night desserts delivered fresh.</span><a class="promo-cta" href="./#restaurants">Browse restaurants <span aria-hidden="true">→</span></a></div>
           <img src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&amp;fit=crop&amp;w=850&amp;q=85" alt="Freshly prepared Indian meal" width="850" height="600" loading="lazy" decoding="async">
         </article>
         <article class="home-service-card home-grocery-service">
-          <div class="home-service-copy"><p>CRAVE FLASH</p><h2>Fresh Groceries at Your Doorstep.</h2><span>Shop fresh vegetables, fruits and daily essentials.</span><a class="promo-cta" href="?view=flash#flash-categories">Shop Now <span aria-hidden="true">→</span></a></div>
+          <div class="home-service-copy"><p>CRAVE FLASH · 18 MINS</p><h2>Fresh groceries at your doorstep</h2><span>Farm vegetables, morning dairy, bakery, and snacks in 18 minutes.</span><a class="promo-cta" href="?view=flash#flash-categories">Shop groceries <span aria-hidden="true">→</span></a></div>
           <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&amp;fit=crop&amp;w=850&amp;q=85" alt="Fresh vegetables and groceries" width="850" height="600" loading="lazy" decoding="async">
         </article>
       </section>
@@ -204,7 +194,7 @@
 
       <section class="restaurant-section page-width" id="restaurants" aria-labelledby="restaurant-title">
         <div class="section-heading restaurant-heading">
-          <div><p class="section-kicker">LOCAL FAVORITES, JUST FOR YOU</p><h2 id="restaurant-title">Food Delivery Restaurants in Hyderabad</h2></div>
+          <div><p class="section-kicker">CURATED KITCHENS</p><h2 id="restaurant-title">Restaurants near you</h2></div>
           <label class="sort-label">Sort by
             <select id="sort-select" aria-label="Sort restaurants">
               <option value="recommended">Recommended</option>
@@ -216,9 +206,10 @@
           </label>
         </div>
         <div class="filter-row" role="group" aria-label="Restaurant filters">
-          <button class="filter-chip" id="filter-all" type="button" aria-pressed="true"><span aria-hidden="true">☷</span> Filters</button>
+          <button class="filter-chip" id="filter-all" type="button" aria-pressed="true">All</button>
           <button class="filter-chip" id="filter-veg" type="button" aria-pressed="false"><span class="veg-mark" aria-hidden="true"></span> Pure veg</button>
-          <button class="filter-chip" id="filter-rating" type="button" aria-pressed="false">★ 4.5+</button>
+          <button class="filter-chip" id="filter-rating" type="button" aria-pressed="false">★ Rating 4.6+</button>
+          <button class="filter-chip" id="filter-fast" type="button" aria-pressed="false">⚡ Under 25 min</button>
           <button class="filter-chip" id="filter-offers" type="button" aria-pressed="false"><span aria-hidden="true">%</span> Offers</button>
           <span class="filter-result" id="result-count"></span>
         </div>
@@ -263,7 +254,7 @@
     </main>
     </div>
 
-    <footer class="site-footer page-width"><a class="brand footer-brand" href="./">crave<span>.</span></a><p>Made with a little extra love. © 2026 Crave</p><div><a href="./#restaurants">Restaurants</a><a href="?view=flash">Groceries</a><a href="#" id="footer-help">Help</a></div></footer>
+    <footer class="site-footer page-width"><a class="brand footer-brand" href="./">crave<span>.</span></a><p>Made with a little extra love. © 2026 Crave</p><div><a href="./#restaurants">Restaurants</a><a href="?view=flash">Groceries</a><a href="#" id="footer-help">Help</a><button type="button" id="project-verification-open">Project checks</button></div></footer>
 
     <div class="mobile-cart-summary" id="mobile-cart-summary" hidden aria-label="Cart summary">
       <div class="mobile-cart-summary-copy">
@@ -273,13 +264,20 @@
       <button id="mobile-cart-open" type="button" aria-controls="cart-drawer" aria-expanded="false">View cart <span aria-hidden="true">→</span></button>
     </div>
 
-    <nav class="mobile-bottom-nav" aria-label="Quick navigation">
-      <a href="./" aria-label="Home"><span aria-hidden="true">⌂</span><small>Home</small></a>
-      <a href="./#restaurants" aria-label="Food delivery"><span aria-hidden="true">🍽</span><small>Food</small></a>
-      <a href="?view=flash#flash-categories" aria-label="Crave Flash"><span aria-hidden="true">⚡</span><small>Flash</small></a>
-      <button id="mobile-orders-button" type="button" aria-label="My orders"><span aria-hidden="true">▤</span><small>Orders</small></button>
-      <button id="mobile-account-button" type="button" aria-label="Open account"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5.5 20c.7-3.5 3.1-5.3 6.5-5.3s5.8 1.8 6.5 5.3"></path></svg><small>Account</small></button>
-    </nav>
+    <button class="crave-ai-dock-button" id="crave-ai-open" type="button" aria-label="Open Crave AI">✦</button>
+
+    <section class="crave-ai-overlay" id="crave-ai-overlay" aria-label="Crave AI" hidden>
+      <div class="crave-ai-screen">
+        <header class="crave-ai-header"><button type="button" class="crave-ai-round" id="crave-ai-home" aria-label="Return to Crave home">⌂</button><span class="crave-ai-brand">Crave AI</span><button type="button" class="crave-ai-round" id="crave-ai-history" aria-label="View AI order history">☰</button></header>
+        <main class="crave-ai-main">
+          <section class="crave-ai-empty-state" id="crave-ai-empty-state" role="status" aria-live="polite"><h1 id="crave-ai-greeting">Hi there!</h1><p>What do you feel like eating?</p></section>
+          <section class="crave-ai-chat" id="crave-ai-chat" hidden><p class="crave-ai-reply" id="crave-ai-reply" hidden></p><div class="crave-ai-results" id="crave-ai-results" aria-live="polite"></div><p class="crave-ai-status" id="crave-ai-status" role="status" aria-live="polite"></p></section>
+          <div class="crave-ai-ambience" aria-hidden="true"><span>🍛</span><span>🌶️</span><span>🥟</span><span>🍜</span></div>
+          <section class="crave-ai-prompt-area"><form class="crave-ai-prompt" id="crave-ai-prompt-form"><textarea id="crave-ai-input" rows="2" placeholder="What do you feel like eating?" aria-label="What do you feel like eating?"></textarea><div class="crave-ai-prompt-controls"><button type="button" id="crave-ai-chips-toggle" aria-label="Quick cravings or voice input" aria-expanded="false">＋</button><button type="button" id="crave-ai-cart-open" aria-label="Open cart">🛒 <b id="crave-ai-cart-count">0</b></button><button type="submit" aria-label="Get recommendations">→</button></div><div class="crave-ai-chips" id="crave-ai-chips" hidden><button type="button">Spicy Biryani</button><button type="button">Under ₹200</button><button type="button">Quick 15-min Delivery</button><button type="button">Healthy Bowl</button></div></form></section>
+        </main>
+        <footer class="crave-ai-disclaimer">AI-powered responses. Please check important details.</footer>
+      </div>
+    </section>
 
     <div class="overlay hidden" id="overlay" aria-hidden="true"></div>
     <aside class="cart-drawer" id="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-dialog-title" aria-hidden="true" inert>
@@ -313,6 +311,12 @@
           <button class="primary-button checkout-submit" type="submit">Save settings</button>
         </form>
       </div>
+    </dialog>
+    <dialog class="project-verification-dialog" id="project-verification-dialog" aria-labelledby="project-verification-title">
+      <div class="verification-modal-head"><div><p class="verification-kicker">CRAVE EDITORIAL · PROJECT STATUS</p><h2 id="project-verification-title">Project verification</h2></div><button type="button" id="project-verification-close" aria-label="Close verification results">×</button></div>
+      <div class="verification-summary" id="verification-summary"><strong id="verification-summary-count">4 of 5 checks passed</strong><span>Storefront health at a glance</span></div>
+      <div class="verification-check-list" id="verification-check-list" aria-live="polite"></div>
+      <div class="verification-modal-actions"><button class="verification-rerun" id="verification-rerun" type="button">↻ Re-run checks</button><button class="verification-done" id="verification-done" type="button">Done</button></div>
     </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </body>

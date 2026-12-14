@@ -56,6 +56,7 @@ export const state = {
   flashQuery: "",
   vegOnly: false,
   topRated: false,
+  fastDelivery: false,
   offersOnly: false,
   favoritesOnly: false,
   priceFilter: "all",

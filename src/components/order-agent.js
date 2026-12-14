@@ -12,6 +12,7 @@ const defaultSettings = { apiBaseUrl: `${API_BASE_URL}/api/order-agent`, merchan
 const placeholderVpas = new Set(["merchant@upi", "testmerchant@upi"]);
 const settingsDialog = $("#agent-settings-dialog");
 let currentPlan = null;
+let activeRecognition = null;
 let currentAddress = "";
 
 function readSettings() {
@@ -513,7 +514,7 @@ function bindAgentEvents(form) {
   });
   $("#agent-settings-button").addEventListener("click", openSettings);
   $("#agent-backend-settings").addEventListener("click", openSettings);
-  $("#agent-mic-button").addEventListener("click", startVoiceInput);
+  $("#crave-mic-btn").addEventListener("click", toggleVoiceInput);
   $("#agent-image-input").addEventListener("change", (event) => {
     $("#agent-image-name").textContent = event.target.files[0]?.name || "";
   });
@@ -560,38 +561,68 @@ function bindAgentEvents(form) {
   });
 }
 
-function startVoiceInput() {
-  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!Recognition) {
-    $("#agent-input-status").textContent = "Voice input isn't supported in this browser. You can type or attach an image instead.";
+function toggleVoiceInput() {
+  if (activeRecognition) {
+    activeRecognition.stop();
     return;
   }
-  const recognition = new Recognition();
-  recognition.lang = $("#agent-voice-language").value;
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const button = $("#crave-mic-btn");
+  const input = $("#crave-ai-input");
+  const status = $("#agent-input-status");
+  if (!SpeechRecognition) {
+    status.textContent = "Voice input unavailable — please type your craving";
+    return;
+  }
+  const recognition = new SpeechRecognition();
+  activeRecognition = recognition;
+  recognition.lang = "en-IN";
   recognition.continuous = false;
-  recognition.interimResults = false;
-  const button = $("#agent-mic-button");
-  button.disabled = true;
-  $("#agent-input-status").textContent = "Listening…";
+  recognition.interimResults = true;
+  const previousPlaceholder = input.placeholder;
+  let baseTranscript = input.value.trim();
+  let finalTranscript = "";
+  button.classList.add("listening");
+  button.setAttribute("aria-pressed", "true");
+  input.placeholder = "Listening... say something like 'spicy biryani under 250'";
+  status.textContent = "Listening…";
   recognition.onresult = (event) => {
-    const transcript = event.results?.[0]?.[0]?.transcript?.trim();
-    if (!transcript) return;
-    $("#agent-prompt").value = transcript;
-    $("#agent-input-status").textContent = "";
-    $("#order-agent-form").requestSubmit();
+    let interimTranscript = "";
+    for (let index = event.resultIndex; index < event.results.length; index += 1) {
+      const transcript = event.results[index][0]?.transcript?.trim();
+      if (!transcript) continue;
+      if (event.results[index].isFinal) finalTranscript += `${finalTranscript ? " " : ""}${transcript}`;
+      else interimTranscript += `${interimTranscript ? " " : ""}${transcript}`;
+    }
+    input.value = [baseTranscript, finalTranscript, interimTranscript].filter(Boolean).join(" ");
+    if (finalTranscript) {
+      recognition.__submitted = true;
+      recognition.stop();
+      status.textContent = "";
+      $("#order-agent-form").requestSubmit();
+    }
   };
-  recognition.onerror = (event) => {
-    $("#agent-input-status").textContent = event.error === "not-allowed"
-      ? "Microphone access was blocked. Allow microphone access or type your request."
-      : "Voice input couldn't be captured. Please try again or type your request.";
+  recognition.onerror = () => {
+    status.textContent = "Voice input unavailable — please type your craving";
   };
-  recognition.onend = () => { button.disabled = false; };
+  recognition.onend = () => {
+    const shouldSubmit = Boolean(finalTranscript.trim()) && !recognition.__submitted;
+    if (shouldSubmit) { recognition.__submitted = true; $("#order-agent-form").requestSubmit(); }
+    if (activeRecognition === recognition) activeRecognition = null;
+    button.classList.remove("listening");
+    button.setAttribute("aria-pressed", "false");
+    input.placeholder = previousPlaceholder;
+    if (status.textContent === "Listening…") status.textContent = "";
+  };
   try {
     recognition.start();
   } catch (error) {
     console.error("Could not start order-agent voice input.", error);
-    button.disabled = false;
-    $("#agent-input-status").textContent = "Voice input couldn't start. Please try again.";
+    activeRecognition = null;
+    button.classList.remove("listening");
+    button.setAttribute("aria-pressed", "false");
+    input.placeholder = previousPlaceholder;
+    status.textContent = "Voice input unavailable — please type your craving";
   }
 }
 
@@ -613,13 +644,13 @@ export function openOrderAgentDialog() {
       <div class="agent-input-status" id="agent-input-status" role="status" aria-live="polite"></div>
       <div class="agent-results" id="agent-results" aria-live="polite"></div>
       <form id="order-agent-form" class="order-agent-form">
-        <label class="agent-sr-only" for="agent-prompt">Describe the food or groceries you want</label>
-        <textarea id="agent-prompt" name="prompt" rows="2" maxlength="1000" placeholder="e.g. Chicken Dum Biryani / నాకు బిర్యానీ కావాలి"></textarea>
+        <label class="agent-sr-only" for="crave-ai-input">What do you feel like eating?</label>
+        <textarea id="crave-ai-input" name="prompt" rows="2" maxlength="1000" placeholder="What do you feel like eating?"></textarea>
         <div class="agent-input-actions">
           <input id="agent-image-input" name="image" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-          <label class="agent-sr-only" for="agent-voice-language">Voice language</label>
-          <select id="agent-voice-language" aria-label="Voice input language"><option value="en-IN">English / Tenglish</option><option value="te-IN">తెలుగు</option></select>
-          <button type="button" class="secondary-button agent-mic-button" id="agent-mic-button" aria-label="Speak your order">🎙 Speak</button>
+          <button type="button" class="agent-mic-button" id="crave-mic-btn" aria-label="Speak your order" aria-pressed="false" title="Speak your order">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21m-4 0h8"></path></svg>
+          </button>
           <button type="submit" class="primary-button agent-submit-button" id="agent-submit-button">Create order <span aria-hidden="true">→</span></button>
         </div>
         <p class="agent-privacy-note">Gemini runs through your configured server. UPI payment is never triggered automatically.</p>

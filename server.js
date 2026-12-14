@@ -82,6 +82,50 @@ app.post("/api/analyze-food", asyncRoute(async (request, response) => {
   }
 }));
 
+// Menu-aware recommendations power the Crave AI feed. Gemini sees only catalog data
+// supplied by the client; returned IDs are validated against that same catalog.
+app.post("/api/recommend-food", asyncRoute(async (request, response) => {
+  const prompt = typeof request.body?.prompt === "string" ? request.body.prompt.trim() : "";
+  const menu = Array.isArray(request.body?.menu) ? request.body.menu : [];
+  if (!prompt || prompt.length > 1000) return response.status(400).json({ error: "Enter a craving between 1 and 1000 characters." });
+  if (!menu.length || menu.length > 500) return response.status(400).json({ error: "A valid Crave menu is required." });
+  const safeMenu = menu.filter((item) => item && typeof item.id === "string" && typeof item.name === "string" && Number.isFinite(Number(item.price)))
+    .map((item) => ({ id: item.id.slice(0, 140), name: item.name.slice(0, 120), description: String(item.description || "").slice(0, 400), price: Number(item.price), veg: Boolean(item.veg), tags: String(item.tags || "").slice(0, 500), restaurant: String(item.restaurant || "").slice(0, 120), rating: Number(item.rating) || 0, delivery: Number(item.delivery) || 60 }));
+  if (!safeMenu.length) return response.status(400).json({ error: "The Crave menu contains no usable dishes." });
+  if (!apiKey) return response.status(503).json({ error: "Gemini is not configured. Use local recommendations." });
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  try {
+    const geminiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: `You are Crave AI, a helpful food recommender. Recommend up to 8 suitable menu entries and use only exact IDs from the menu. Respect dietary and budget constraints. Return strict JSON only in this exact shape: {"reply":"one short friendly sentence","dishIds":["id1","id2"]}. Menu JSON: ${JSON.stringify(safeMenu)}` }] },
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: "application/json", temperature: 0.2, maxOutputTokens: 400 },
+      }), signal: controller.signal,
+    });
+    const result = await geminiResponse.json();
+    if (!geminiResponse.ok) {
+      console.error("Gemini food recommendation failed.", result.error?.message || geminiResponse.status);
+      return response.status(502).json({ error: "Gemini recommendations are unavailable." });
+    }
+    const raw = result.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("").trim();
+    let recommendation;
+    try { recommendation = JSON.parse(raw); } catch { return response.status(502).json({ error: "Gemini returned invalid recommendation data." }); }
+    const allowedIds = new Set(safeMenu.map((item) => item.id));
+    const dishIds = Array.isArray(recommendation.dishIds) ? [...new Set(recommendation.dishIds.filter((id) => typeof id === "string" && allowedIds.has(id)))].slice(0, 8) : [];
+    if (!dishIds.length) return response.status(502).json({ error: "Gemini returned no valid menu matches." });
+    return response.json({ reply: String(recommendation.reply || "Here are a few picks for you.").slice(0, 220), dishIds });
+  } catch (error) {
+    if (error.name === "AbortError") return response.status(504).json({ error: "Gemini recommendations timed out." });
+    console.error("Gemini recommendation request failed.", error);
+    return response.status(502).json({ error: "Couldn't reach Gemini recommendations." });
+  } finally {
+    clearTimeout(timeout);
+  }
+}));
+
 app.post("/api/order-agent", asyncRoute(async (request, response) => {
   const { action } = request.body || {};
   if (action === "CONFIRM_PAYMENT") {
