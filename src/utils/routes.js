@@ -1,7 +1,7 @@
 const APP_BASE_PATH = document.documentElement.dataset.appBasePath || "/";
 
-// Replace with the hosted Render HTTPS origin when deploying the API.
-export const API_BASE_URL = "http://localhost:3000";
+const META_API_BASE_URL = document.querySelector('meta[name="crave-api-base-url"]')?.content?.trim() || "";
+export const API_BASE_URL = META_API_BASE_URL;
 
 export function appAsset(path) {
   return `${APP_BASE_PATH}${path.replace(/^\/+/, "")}`;
@@ -38,7 +38,8 @@ export function routeFromUrl(url) {
 }
 
 export function apiUrl(path) {
-  return new URL(path, `${API_BASE_URL.replace(/\/+$/, "")}/`).href;
+  const base = API_BASE_URL ? API_BASE_URL.replace(/\/+$/, "") : window.location.origin;
+  return new URL(path, `${base}/`).href;
 }
 
 export function currentRoute() {

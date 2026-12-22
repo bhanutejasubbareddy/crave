@@ -3,14 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "vite",
-    "predev": "npm run images:optimize",
+    "dev": "node server.js",
     "build": "vite build",
-    "prebuild": "npm run images:optimize",
     "preview": "vite preview",
-    "prestart": "npm run images:optimize",
     "images:optimize": "node scripts/optimize-images.mjs",
-    "start": "node server.js"
+    "start": "NODE_ENV=production node server.js"
   },
   "devDependencies": {
     "sharp": "^0.35.6",

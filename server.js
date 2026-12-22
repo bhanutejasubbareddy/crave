@@ -2,6 +2,7 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
+const path = require("node:path");
 const { randomBytes } = require("node:crypto");
 
 const app = express();
@@ -14,14 +15,25 @@ const allowedOrigins = new Set([
 ]);
 const localOrigin = /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/i;
 
-app.use(cors({
-  origin(origin, callback) {
-    if (!origin || allowedOrigins.has(origin) || localOrigin.test(origin)) return callback(null, true);
-    return callback(new Error("This origin is not allowed to use the Crave API."));
-  },
-  methods: ["GET", "POST", "OPTIONS"],
-  allowedHeaders: ["Content-Type"],
-  maxAge: 600,
+app.use(cors((request, callback) => {
+  const origin = request.header("Origin");
+  if (!origin) return callback(null, { origin: true });
+  let sameHost = false;
+  try {
+    const requestHost = (request.header("x-forwarded-host") || request.header("host") || "").split(",")[0].trim();
+    sameHost = Boolean(requestHost) && new URL(origin).host === requestHost;
+  } catch {
+    sameHost = false;
+  }
+  if (sameHost || allowedOrigins.has(origin) || localOrigin.test(origin)) {
+    return callback(null, {
+      origin: true,
+      methods: ["GET", "POST", "OPTIONS"],
+      allowedHeaders: ["Content-Type"],
+      maxAge: 600,
+    });
+  }
+  return callback(new Error("This origin is not allowed to use the Crave API."));
 }));
 app.use(express.json({ limit: "1mb" }));
 
@@ -185,14 +197,40 @@ app.post("/api/order-agent", asyncRoute(async (request, response) => {
   }
 }));
 
-app.use((error, _request, response, _next) => {
-  if (error instanceof SyntaxError && "body" in error) return response.status(400).json({ error: "Request body must be valid JSON." });
-  if (error.message?.includes("origin")) return response.status(403).json({ error: "This origin is not allowed to use the Crave API." });
-  console.error("Unhandled API error.", error);
-  return response.status(500).json({ error: "Something went wrong. Please try again." });
+app.all("/api/{*splat}", (_request, response) => {
+  return response.status(404).json({ error: "API route not found." });
 });
 
-app.listen(port, () => {
-  console.log(`Crave API listening on port ${port}`);
-  if (!apiKey) console.warn("Set GEMINI_API_KEY in the backend environment to enable AI endpoints.");
+async function startServer() {
+  if (process.env.NODE_ENV === "production") {
+    const distDir = path.resolve(__dirname, "dist");
+    app.use(express.static(distDir));
+    app.get("/{*splat}", (_request, response) => {
+      return response.sendFile(path.join(distDir, "index.html"));
+    });
+  } else {
+    const { createServer: createViteServer } = await import("vite");
+    const vite = await createViteServer({
+      server: { middlewareMode: true, allowedHosts: true, hmr: false },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  }
+
+  app.use((error, _request, response, _next) => {
+    if (error instanceof SyntaxError && "body" in error) return response.status(400).json({ error: "Request body must be valid JSON." });
+    if (error.message?.includes("origin")) return response.status(403).json({ error: "This origin is not allowed to use the Crave API." });
+    console.error("Unhandled API error.", error);
+    return response.status(500).json({ error: "Something went wrong. Please try again." });
+  });
+
+  app.listen(port, "0.0.0.0", () => {
+    console.log(`Crave server listening on http://0.0.0.0:${port}`);
+    if (!apiKey) console.warn("Set GEMINI_API_KEY in the backend environment to enable AI endpoints.");
+  });
+}
+
+startServer().catch((error) => {
+  console.error("Failed to start Crave server.", error);
+  process.exit(1);
 });

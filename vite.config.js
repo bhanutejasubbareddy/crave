@@ -6,19 +6,12 @@ let assetsDirectory;
 let outputDirectory;
 
 export default defineConfig({
-  base: "/crave/",
+  base: "/",
   server: {
-    proxy: {
-      "/crave/api": {
-        target: "http://localhost:3000",
-        changeOrigin: false,
-        rewrite: (requestPath) => requestPath.replace(/^\/crave/, ""),
-      },
-      "/api": {
-        target: "http://localhost:3000",
-        changeOrigin: false,
-      },
-    },
+    host: "0.0.0.0",
+    port: 3000,
+    allowedHosts: true,
+    hmr: false,
   },
   plugins: [
     {
@@ -37,6 +30,17 @@ export default defineConfig({
         await cp(
           resolve(assetsDirectory, "optimized"),
           resolve(outputDirectory, "optimized"),
+          { recursive: true },
+        );
+        const rootAssetsDir = resolve(assetsDirectory, "..");
+        const outAssetsDir = resolve(outputDirectory, "..");
+        await cp(
+          resolve(rootAssetsDir, "crave-logo.svg"),
+          resolve(outAssetsDir, "crave-logo.svg"),
+        );
+        await cp(
+          resolve(rootAssetsDir, "brands"),
+          resolve(outAssetsDir, "brands"),
           { recursive: true },
         );
       },
