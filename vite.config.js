@@ -6,7 +6,7 @@ let assetsDirectory;
 let outputDirectory;
 
 export default defineConfig({
-  base: "/",
+  base: "/crave/",
   server: {
     host: "0.0.0.0",
     port: 3000,
