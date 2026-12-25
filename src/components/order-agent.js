@@ -457,7 +457,8 @@ async function confirmOrder(orderId) {
     $("#agent-results").innerHTML = `<article class="agent-confirmation-card"><span class="agent-confirmation-icon" aria-hidden="true">✓</span><p class="section-kicker">ORDER CONFIRMED</p><h3>Order Confirmed</h3><p>${escapeHtml(data.reply)}</p><p><strong>Order ID:</strong> ${escapeHtml(data.orderId)}</p><p><strong>${escapeHtml(data.item)}</strong> · ₹${Number(data.amount).toFixed(2)}</p></article>`;
     $("#agent-chat-messages").insertAdjacentHTML("beforeend", `<p class="agent-chat-message assistant-message">${escapeHtml(data.reply)}</p>`);
     currentPlan = null;
-    $("#agent-prompt").disabled = false;
+    const promptInput = $("#order-agent-form textarea[name='prompt']");
+    if (promptInput) promptInput.disabled = false;
     $("#agent-submit-button").disabled = false;
   } catch (error) {
     console.error("Payment confirmation request failed.", error);
@@ -677,11 +678,12 @@ export function openOrderAgentDialog() {
     refreshPaymentConfiguration(settings);
   } else if (currentPlan?.status === "AWAITING_PAYMENT") {
     renderSimplePaymentCard(currentPlan);
-    $("#agent-prompt").disabled = true;
+    const promptInput = $("#order-agent-form textarea[name='prompt']");
+    if (promptInput) promptInput.disabled = true;
     $("#agent-submit-button").disabled = true;
     $("#agent-progress-message").textContent = "Payment is paused for your confirmation.";
   }
-  $("#agent-prompt").focus();
+  $("#order-agent-form textarea[name='prompt']")?.focus();
 }
 
 $("#agent-settings-close").addEventListener("click", () => settingsDialog.close());

@@ -305,7 +305,7 @@
         <h2 id="agent-settings-title">Connect Crave</h2>
         <p>These settings stay on this device. Gemini credentials belong only on the API server.</p>
         <form id="agent-settings-form" class="checkout-form">
-          <label>API Base URL<input name="apiBaseUrl" type="url" value="http://localhost:3000/api/order-agent" autocomplete="url" required maxlength="300" placeholder="https://your-api.onrender.com/api/order-agent"></label>
+          <label>API Base URL<input name="apiBaseUrl" type="text" value="/api/order-agent" autocomplete="url" required maxlength="300" placeholder="/api/order-agent"></label>
           <p class="agent-settings-note">Gemini credentials and the merchant UPI ID belong only on the backend server.</p>
           <p class="agent-settings-status" id="agent-settings-status" role="status" aria-live="polite"></p>
           <button class="primary-button checkout-submit" type="submit">Save settings</button>

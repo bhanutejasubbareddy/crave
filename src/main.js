@@ -19,6 +19,7 @@ const overlay = $("#overlay");
 const cartDrawer = $("#cart-drawer");
 let cartOpener = null;
 let agentPaymentPending = false;
+let checkoutAfterLogin = false;
 let craveAiCheckoutMode = false;
 let craveAiPaymentConfirmed = false;
 let craveAiPendingCheckoutForm = null;
@@ -559,6 +560,14 @@ function openCheckout() {
     </div>`);
 }
 
+function resumeCheckoutAfterLogin() {
+  if (!checkoutAfterLogin) return;
+  checkoutAfterLogin = false;
+  if (!Object.keys(state.cart).length && !Object.keys(state.flashCart).length) return;
+  if (dialog.open) dialog.close();
+  openCheckout();
+}
+
 function placeOrder(form) {
   if (craveAiCheckoutMode && !craveAiPaymentConfirmed) {
     craveAiPendingCheckoutForm = form;
@@ -639,7 +648,7 @@ function syncFilters() {
   $("#filter-rating").setAttribute("aria-pressed", String(state.topRated));
   $("#filter-fast").setAttribute("aria-pressed", String(Boolean(state.fastDelivery)));
   $("#filter-offers").setAttribute("aria-pressed", String(state.offersOnly));
-  $("#favorites-button").classList.toggle("active", state.favoritesOnly);
+  $("#favorites-button")?.classList.toggle("active", state.favoritesOnly);
   renderRestaurants();
 }
 
@@ -1253,6 +1262,8 @@ overlay.addEventListener("click", closeCart);
 $("#checkout-button").addEventListener("click", () => {
   if (!agentPaymentPending) {
     if (!state.account) {
+      closeCart();
+      checkoutAfterLogin = true;
       openAccountDialog();
       return;
     }
@@ -1385,6 +1396,7 @@ $("#dialog-content").addEventListener("submit", async (event) => {
     if (event.target.dataset.authMode === "sign-up") dialog.close();
     else renderAccountDialog("profile");
     showToast(event.target.dataset.authMode === "sign-up" ? "Your Crave account is ready." : "OTP sent to your phone.");
+    resumeCheckoutAfterLogin();
   }
   if (event.target.id === "profile-form") {
     const formData = new FormData(event.target);
@@ -1429,8 +1441,15 @@ $("#dialog-content").addEventListener("click", (event) => {
       dialog.classList.remove("navigation-drawer-dialog");
       openLocationDialog();
     } else if (navigationAction === "favorites") {
-      $("#favorites-button").click();
       dialog.close();
+      if (!state.favorites.length) {
+        showToast("You have not saved any favorites yet. Tap a heart on a restaurant card.");
+        return;
+      }
+      state.favoritesOnly = true;
+      syncFilters();
+      showToast("Showing your saved favorites.");
+      $("#restaurants")?.scrollIntoView({ behavior: "smooth", block: "start" });
     } else if (navigationAction === "account") {
       dialog.classList.remove("navigation-drawer-dialog");
       openAccountDialog();
@@ -1460,6 +1479,7 @@ $("#dialog-content").addEventListener("click", (event) => {
     saveDemoAccount("bhanuteja@example.com", "Bhanuteja Subbareddy");
     renderAccountDialog("profile");
     showToast("Signed in to your Crave account.");
+    resumeCheckoutAfterLogin();
     return;
   }
 
@@ -1470,6 +1490,7 @@ $("#dialog-content").addEventListener("click", (event) => {
       saveDemoAccount(email, "Bhanuteja Subbareddy");
       dialog.close();
       showToast("Signed in to your Crave account.");
+      resumeCheckoutAfterLogin();
     }
     return;
   }
